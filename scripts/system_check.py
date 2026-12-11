@@ -1370,8 +1370,9 @@ check("تقدير النموذج يُقبل سعراً فقط للبند الذ�
       _enf[4]["unit_price"] == 9000 and "ذكاء اصطناعي" in _enf[4]["source"]
       and _enf[2]["unit_price"] != 33 and _enf[2]["source"].startswith("سعر مرجعي")
       and _enf[1]["source"] == "قاعدة الأسعار" and _enf[0]["unit_price"] != 500
-      # «إزالة البلاط» لم يعد يُسعَّر بسعر توريد البلاط (مطابقة كانت خاطئة) — يبقى للمراجعة
-      and (_enf[0]["unit_price"] == 0 or _enf[0]["source"] == "قاعدة الأسعار"),
+      # «إزالة البلاط» لا يُسعَّر بسعر توريد البلاط (مطابقة كانت خاطئة) — سعر إزالة من الدفتر المرجعي
+      and (_enf[0]["unit_price"] == 0 or _enf[0]["source"] == "قاعدة الأسعار"
+           or (_enf[0]["source"].startswith("سعر مرجعي") and _enf[0]["unit_price"] <= 30)),
       str([(l["unit_price"], l["source"][:20]) for l in _enf]))
 
 # الاحتياط القديم يعمل فقط حين لا جدول في الملفات — ويُعلن في التحليل
@@ -2261,6 +2262,94 @@ try:
               and len(_pdf.content) > 50_000, str(_pdf.status_code))
 finally:
     _et._http_get = _orig_get
+
+# ---------- تطوير قاعدة الأسعار: تغطية كل المجالات، المقدّر الأخير، التعلم المستمر، ربح ثابت 15% ----------
+from app.boq_parser import standard_rate as _sr5, _rate_book as _rb5
+_coverage = [("Supply and install 4C x 240mm2 XLPE cable", "m"), ("كابل 4×120 مم² نحاس", "م.ط"),
+             ("VRF indoor cassette unit 2HP", "nos"), ("Supply GI ductwork", "m2"), ("FCU 600 CFM", "nos"),
+             ("Supply and install WC complete", "nos"), ("توريد وتركيب مغسلة مع خلاط", "عدد"), ("Gate valve 100mm", "nos"),
+             ("HDPE pipe 110mm PN16", "m"), ("Passenger elevator 13 persons", "nos"), ("asphalt wearing course 50 mm", "m2"),
+             ("توريد وزراعة نخيل", "عدد"), ("توريد وزراعة شجيرات زينة", "عدد"), ("نجيل صناعي", "م2"),
+             ("فني تكييف مقيم", "شهرياً"), ("عامل نظافة", "شخص/شهر"), ("حارس أمن", "شهر"), ("حفار بوكلين", "يوم"),
+             ("Curtain wall double glazed", "m2"), ("ACP cladding 4mm", "m2"), ("Raised floor", "m2"), ("Marble flooring", "m2"),
+             ("Reinforcement steel bars Grade 60", "ton"), ("Formwork for walls", "m2"), ("حفر خنادق لتمديد الكابلات", "م3"),
+             ("Addressable smoke detector", "nos"), ("FM-200 system for server room", "L.S"), ("Access control for door", "nos"),
+             ("Network switch 24 port PoE", "nos"), ("Street light pole 10m complete", "nos"), ("Diesel generator 500 kVA", "nos"),
+             ("Manhole complete 1.2m depth", "nos"), ("Grease trap", "nos"), ("Office chair executive", "nos")]
+_cov = [(n, u, _sr5(n, u)) for n, u in _coverage]
+check("دفتر الأسعار المرجعية يغطي كل المجالات (إنشاء، تشطيب، تكييف، سباكة، كهرباء، طرق، لاندسكيب، تشغيل وصيانة، أثاث)",
+      len(_rb5()) >= 280 and all(r for _, _, r in _cov), str([n for n, _, r in _cov if not r]))
+check("الأخص قبل العام: شجيرات ≠ أشجار، «4×25 + 1×16» كابل 4×25، الموصل النحاسي ليس مجرى هواء",
+      _sr5("توريد وزراعة شجيرات زينة", "عدد")["key"] == "shrub" and _sr5("(4 X 25MM² + 1 X 16MM²) CU/XLPE/PVC", "m")["key"] == "cable_25"
+      and _sr5("35MM² BARE COPPER STRANDED CONDUCTOR", "mtr")["key"] == "bare_copper")
+
+# ربح ثابت 15% حتى لو تغيّر الهامش المتغير
+from app.proposal_builder import compute_financials as _cf5, markups as _mk5
+check("ربح الشركة ثابت 15% (profit_fixed_pct يطغى على profit_pct)",
+      _mk5({"profit_pct": "25", "profit_fixed_pct": "15"})[2] == 15
+      and _cf5([{"name": "x", "unit": "م2", "qty": 10, "unit_price": 100}], {"profit_pct": "25", "profit_fixed_pct": "15",
+                                                                           "overhead_pct": "12", "risk_pct": "3"})["profit_pct"] == 15
+      and _mk5({"profit_pct": "20", "profit_fixed_pct": ""})[2] == 20)
+check("الإعداد الافتراضي للشركة: ربح ثابت 15%", _gs3(company_id=1).get("profit_fixed_pct") == "15")
+
+# تحرير الجدول: المسعّر لا يُمس، الفارغ يُسعَّر، وتعديل المهندس يُتعلَّم
+_pl = c.post("/api/proposals/generate", data={"title": "فحص التعلم", "client": "جهة", "entity_type": "private"},
+             files=[("files", ("boq.txt", ("م | وصف البند | الوحدة | الكمية\n"
+                                           "1 | توريد وتركيب مغسلة مع خلاط | عدد | 10\n"
+                                           "2 | بند تجريبي فريد لاختبار التعلم المستمر رقم 77 | عدد | 3\n"
+                                           "3 | فني تكييف مقيم | شهر | 12\n").encode(), "text/plain"))]).json()
+_boq = _pl["data"]["boq"]
+_boq[1]["unit_price"] = 4321.0
+_boq[1]["source"] = "معدّل يدوياً"
+_boq.append({"code": "", "name": "توريد وتركيب مرحاض إفرنجي كامل", "unit": "عدد", "qty": 4, "unit_price": 0, "source": "يدوي"})
+_pu = c.put(f"/api/proposals/{_pl['id']}", json={"data": {**_pl["data"], "boq": _boq}}).json()
+_b5 = _pu["data"]["boq"]
+check("تحرير الجدول: سعر المهندس يبقى «معدّل يدوياً» والبند الجديد الفارغ يُسعَّر تلقائياً",
+      _b5[1]["unit_price"] == 4321 and _b5[1]["source"] == "معدّل يدوياً"
+      and _b5[3]["unit_price"] > 0 and _b5[3]["source"] in ("قاعدة الأسعار",) + ("سعر مرجعي للسوق — راجعه",)
+      and _b5[3]["unit_price"] != 488, str([(l["unit_price"], l["source"][:14]) for l in _b5]))
+check("المطابقة لا تقوم على «توريد وتركيب»: المرحاض والمغسلة لا يأخذان سعر مقبس بيانات RJ45",
+      _b5[0]["unit_price"] != 488 and _b5[3]["unit_price"] != 488, str((_b5[0]["unit_price"], _b5[3]["unit_price"])))
+check("فني تكييف بالشهر يُسعَّر (وحدات شهرية)", _b5[2]["unit_price"] == 7000, str(_b5[2]))
+from app.database import list_price_items as _lpi5
+_lrn = [i for i in _lpi5() if i["code"].startswith("LRN-") and "رقم 77" in i["name"]]
+check("التعلم المستمر: تعديل المهندس يدخل قاعدة الأسعار سعراً مكتسباً",
+      len(_lrn) == 1 and _lrn[0]["unit_price"] == 4321 and "تعديلات المهندسين" in _lrn[0]["category"], str(_lrn)[:200])
+_pl2 = c.post("/api/proposals/generate", data={"title": "فحص الاستفادة", "client": "جهة", "entity_type": "private"},
+              files=[("files", ("boq.txt", ("م | وصف البند | الوحدة | الكمية\n"
+                                            "1 | بند تجريبي فريد لاختبار التعلم المستمر رقم 77 | عدد | 5\n"
+                                            "2 | توريد وتركيب مغسلة مع خلاط | عدد | 2\n"
+                                            "3 | فني تكييف مقيم | شهر | 6\n").encode(), "text/plain"))]).json()
+_l0 = _pl2["data"]["boq"][0]
+check("العرض التالي يستفيد فوراً من السعر المكتسب (قاعدة أسعار الشركة)",
+      _l0["unit_price"] == 4321 and _l0["source"] == "قاعدة الأسعار" and _l0["code"].startswith("LRN-"), str(_l0)[:150])
+c.put(f"/api/proposals/{_pl['id']}", json={"status": "submitted"})
+_lrn2 = [i for i in _lpi5() if i["code"].startswith("LRN-") and "عروض مقدمة" in i["category"]]
+check("تقديم العرض: أسعاره المعتمدة (المرجعية) تُكتسب للقاعدة", len(_lrn2) >= 2, str(len(_lrn2)))
+
+# المقدّر الأخير بلا مفتاح: وسيط بنود الشركة المشابهة
+from app.price_engine import estimate_missing as _em5, price_base_health as _pbh5
+_odd = [{"name": "توريد وتركيب لوحة كهرباء فرعية خاصة بالمختبر", "unit": "عدد", "qty": 1, "unit_price": 0}]
+_n_odd = _em5(_odd)
+check("المقدّر الأخير: بند لا يعرفه أي مصدر يُقدَّر من وسيط بنود مشابهة ويُعلَّم «راجعه»",
+      _n_odd == 1 and _odd[0]["unit_price"] > 0 and _odd[0]["source"].endswith("راجعه") and "وسيط" in _odd[0]["price_note"],
+      str(_odd[0])[:200])
+_h5 = c.get("/api/prices/health").json()
+check("لوحة صحة قاعدة الأسعار: البنود والمكتسب والدفتر ومصادر الأسعار",
+      _h5["items"] > 600 and _h5["learned"] >= 3 and _h5["rate_book"] >= 280 and _h5["by_source"], str({k: _h5[k] for k in ("items", "learned", "rate_book")}))
+_bad = c.post("/api/proposals/generate", data={"title": "مسودة ناقصة", "client": "جهة", "entity_type": "private"},
+              files=[("files", ("boq.txt", ("م | وصف البند | الوحدة | الكمية\n1 | مغسلة | عدد | 1\n2 | مبولة | عدد | 1\n").encode(), "text/plain"))]).json()
+_bd = _bad["data"]
+_bd["boq"].append({"code": "", "name": "توريد وتركيب كاشف دخان معنون", "unit": "عدد", "qty": 20, "unit_price": 0, "source": "يدوي"})
+from app.database import update_proposal as _up5
+_up5(_bad["id"], {"data": _bd})          # مسودة قديمة فيها بند بلا سعر
+_fd = c.post("/api/prices/fill-drafts").json()
+_after = c.get(f"/api/proposals/{_bad['id']}").json()["data"]["boq"][-1]
+check("صيانة دورية: «سعّر البنود الناقصة في كل المسودات» يسعّر المسودات القديمة",
+      _fd["filled"] >= 1 and _after["unit_price"] > 0 and _after["source"] in ("قاعدة الأسعار", "سعر مرجعي للسوق — راجعه"),
+      str((_fd, _after.get("unit_price"), _after.get("source"))))
+for _p in (_pl, _pl2, _bad):
+    c.delete(f"/api/proposals/{_p['id']}")
 
 # ---------- الخلاصة ----------
 passed = sum(1 for _, ok, _ in RESULTS if ok)

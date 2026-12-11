@@ -677,7 +677,9 @@ def _validate_setting(key: str, value) -> str:
     def bad(msg):
         raise HTTPException(400, f"{key}: {msg}")
 
-    if key in _PCT_SETTINGS:
+    if key == "profit_fixed_pct" and not value.strip():
+        pass                                   # فارغ = هامش متغير (profit_pct)
+    elif key in _PCT_SETTINGS + ("profit_fixed_pct",):
         try:
             n = float(value)
         except ValueError:
@@ -1412,6 +1414,11 @@ def _build_proposal_data(title: str, client: str, entity_type: str, files_text: 
     # أقرب مشروع سابق ولا كلمات مفتاحية ولا تقدير الذكاء الاصطناعي (كان العرض يخرج ببنود
     # «كأنه مشروع آخر»). العرض يبقى بلا جدول ومسودة، مع تقرير الملفات وسبب الغياب
     from .boq_parser import boq_file_report, pricing_quality
+    if data.get("boq_mode") == "project" and data.get("boq"):
+        # المقدّر الأخير: لا يبقى بند من بنود المشروع بلا سعر (Claude أو وسيط البنود المشابهة — «راجعه»)
+        from .price_engine import estimate_missing
+        if estimate_missing(data["boq"]):
+            data["financial"] = compute_financials(data["boq"], db.get_settings())
     if project_text.strip() and data.get("boq_mode") != "project":
         report = boq_file_report(project_text)
         data["boq_discarded"] = {"mode": data.get("boq_mode"), "lines": len(data.get("boq") or [])}
@@ -1448,18 +1455,70 @@ def get_proposal(pid: int):
 @app.put("/api/proposals/{pid}")
 def put_proposal(pid: int, fields: dict):
     # عند تعديل جدول الكميات نعيد الحسابات المالية
+    from .price_engine import fill_missing_prices, learn_from_lines
+    previous = db.get_proposal(pid)
+    if not previous:
+        raise HTTPException(404, "العرض غير موجود")
     if "data" in fields and "boq" in fields["data"]:
-        previous = db.get_proposal(pid)
-        if not previous:
-            raise HTTPException(404, "العرض غير موجود")
         from .boq_parser import confirm_edited_quantities
-        confirm_edited_quantities(fields["data"]["boq"], previous["data"].get("boq", []))
-        fields["data"]["boq"] = match_price_catalog(fields["data"]["boq"])
-        fields["data"]["financial"] = compute_financials(fields["data"]["boq"])
+        boq = fields["data"]["boq"]
+        confirm_edited_quantities(boq, previous["data"].get("boq", []))
+        # البنود المسعّرة لا تُمس (سعر المهندس يبقى «معدّل يدوياً» بمصدره)؛ تُسعَّر البنود الفارغة
+        # فقط بسلسلة التسعير كاملة — كانت كل البنود تُعاد مطابقتها بالاسم فيُطمس مصدرها
+        fill_missing_prices(boq)
+        # تعلّم مستمر: كل سعر عدّله مهندس يدخل قاعدة الأسعار سعراً مكتسباً للمشاريع القادمة
+        learn_from_lines(boq, "تعديلات المهندسين", previous.get("ref_no", ""), only_manual=True)
+        fields["data"]["financial"] = compute_financials(boq)
     proposal = db.update_proposal(pid, fields)
     if not proposal:
         raise HTTPException(404, "العرض غير موجود")
+    # عرض قُدِّم أو رُسي: أسعاره اعتمدها الفريق — تُكتسب كلها (عدا ما جاء من القاعدة نفسها)
+    if fields.get("status") in ("submitted", "won") and previous.get("status") != fields["status"]:
+        reason = "عروض مرساة" if fields["status"] == "won" else "عروض مقدمة"
+        learn_from_lines(proposal["data"].get("boq") or [], reason, proposal.get("ref_no", ""))
     return proposal
+
+
+@app.post("/api/proposals/{pid}/fill-prices")
+def proposal_fill_prices(pid: int):
+    """يسعّر البنود التي بلا سعر في عرض واحد بسلسلة التسعير كاملة والمقدّر الأخير."""
+    from .price_engine import fill_missing_prices
+    proposal = db.get_proposal(pid)
+    if not proposal:
+        raise HTTPException(404, "العرض غير موجود")
+    data = proposal["data"]
+    n = fill_missing_prices(data.get("boq") or [])
+    data["financial"] = compute_financials(data.get("boq") or [])
+    from .boq_parser import pricing_quality
+    data["pricing_quality"] = pricing_quality(data.get("boq") or [], data.get("boq_mode"))
+    db.update_proposal(pid, {"data": data})
+    return {"ok": True, "filled": n, "proposal": db.get_proposal(pid)}
+
+
+@app.get("/api/prices/health")
+def prices_health():
+    from .price_engine import price_base_health
+    return price_base_health()
+
+
+@app.post("/api/prices/fill-drafts")
+def prices_fill_drafts():
+    """يمر على كل المسودات ويسعّر بنودها الناقصة — صيانة دورية لقاعدة الأسعار والعروض."""
+    from .boq_parser import pricing_quality
+    from .price_engine import fill_missing_prices
+    filled, touched = 0, 0
+    for p in db.list_proposals_full():
+        if p.get("status") != "draft" or p["data"].get("reference") or p["data"].get("master"):
+            continue
+        data = p["data"]
+        n = fill_missing_prices(data.get("boq") or [])
+        if n:
+            data["financial"] = compute_financials(data.get("boq") or [])
+            data["pricing_quality"] = pricing_quality(data.get("boq") or [], data.get("boq_mode"))
+            db.update_proposal(p["id"], {"data": data})
+            filled += n
+            touched += 1
+    return {"ok": True, "filled": filled, "proposals": touched}
 
 
 @app.delete("/api/proposals/{pid}")

@@ -14,11 +14,20 @@ import re
 from .database import get_settings, list_price_items, list_library
 
 
+def markups(s: dict) -> tuple[float, float, float]:
+    """(المصاريف العمومية، المخاطر، الربح) % — الربح الثابت (profit_fixed_pct) يطغى على المتغير."""
+    def f(key, default):
+        try:
+            return float(s.get(key) if s.get(key) not in (None, "") else default)
+        except (TypeError, ValueError):
+            return float(default)
+    profit = f("profit_fixed_pct", "") if str(s.get("profit_fixed_pct") or "").strip() else f("profit_pct", 15)
+    return f("overhead_pct", 12), f("risk_pct", 3), profit
+
+
 def compute_financials(boq: list[dict], settings: dict | None = None) -> dict:
     s = settings or get_settings()
-    overhead_pct = float(s.get("overhead_pct", 12))
-    risk_pct = float(s.get("risk_pct", 3))
-    profit_pct = float(s.get("profit_pct", 15))
+    overhead_pct, risk_pct, profit_pct = markups(s)
     vat_rate = float(s.get("vat_rate", 15))
     bid_bond_pct = float(s.get("bid_bond_pct", 1))
 

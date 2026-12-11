@@ -1,6 +1,6 @@
 {
  "_doc": "دفتر أسعار مرجعية للسوق السعودي 2026 — تكلفة مباشرة (توريد وتركيب) قبل المصاريف والربح. يُستخدم بعد أسعار الشركة وعروضها السابقة فقط، وكل سعر منه يُعلَّم «سعر مرجعي — راجعه». confidence: b = متوسط سوق معتاد، c = تقدير إجمالي يعتمد على المخططات (مقطوعيات/أنظمة).",
- "version": "2026-11",
+ "version": "2026-12",
  "rates": [
   {
    "key": "general_requirements",
@@ -23,6 +23,2109 @@
     "fire pump|مضخات حريق|مضخة حريق"
    ],
    "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "demolition_concrete",
+   "ar": "تكسير وإزالة خرسانة قائمة",
+   "unit": "m3",
+   "rate": 180,
+   "all": [
+    "demoli|هدم|تكسير",
+    "concrete|خرسان"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "demolition_building",
+   "ar": "هدم مبنى قائم مع نقل المخلفات",
+   "unit": "m2",
+   "rate": 45,
+   "all": [
+    "demoli|هدم",
+    "building|مبنى|مباني|structure|منشأ"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "remove_tiles",
+   "ar": "إزالة بلاط/تشطيبات أرضيات قائمة",
+   "unit": "m2",
+   "rate": 14,
+   "all": [
+    "remov|إزالة|ازالة|فك|كشط",
+    "tile|بلاط|سيراميك|floor finish|أرضيات|ارضيات"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "remove_ceiling",
+   "ar": "إزالة أسقف معلقة قائمة",
+   "unit": "m2",
+   "rate": 12,
+   "all": [
+    "remov|إزالة|ازالة|فك",
+    "ceiling|سقف|أسقف|اسقف"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "site_clearance",
+   "ar": "تنظيف الموقع وإزالة المخلفات",
+   "unit": "m2",
+   "rate": 4,
+   "all": [
+    "site clear|clearing|grubbing|تنظيف الموقع|تطهير الموقع|إزالة المخلفات"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "trench_excavation",
+   "ar": "حفر خنادق للتمديدات",
+   "unit": "m3",
+   "rate": 35,
+   "all": [
+    "trench|خندق|خنادق"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "soil_replacement",
+   "ar": "إحلال تربة بمواد مختارة",
+   "unit": "m3",
+   "rate": 55,
+   "all": [
+    "replace|إحلال|احلال|استبدال",
+    "soil|تربة"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "aggregate_base_m2",
+   "ar": "طبقة أساس حصوية مدكوكة",
+   "unit": "m2",
+   "rate": 28,
+   "all": [
+    "sub.?base|base course|aggregate base|طبقة أساس|طبقة الأساس|بيس كورس"
+   ],
+   "none": [
+    "asphalt|أسفلت|اسفلت"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "aggregate_base_m3",
+   "ar": "طبقة أساس حصوية مدكوكة",
+   "unit": "m3",
+   "rate": 95,
+   "all": [
+    "sub.?base|base course|aggregate base|طبقة أساس|طبقة الأساس|بيس كورس"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "geotextile",
+   "ar": "نسيج أرضي (جيوتكستايل)",
+   "unit": "m2",
+   "rate": 9,
+   "all": [
+    "geotextile|جيوتكستايل|نسيج أرضي|نسيج ارضي"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "poly_sheet",
+   "ar": "شرائح بولي إيثيلين عازلة",
+   "unit": "m2",
+   "rate": 3,
+   "all": [
+    "polyethylene sheet|polythene|بولي إيثيلين|بولي ايثيلين|نايلون"
+   ],
+   "none": [
+    "pipe|مواسير|ماسورة|tank|خزان"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "rebar_t",
+   "ar": "حديد تسليح مورد ومركب",
+   "unit": "t",
+   "rate": 3900,
+   "all": [
+    "rebar|reinforc\\w* steel|steel reinforcement|حديد تسليح|حديد التسليح"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "rebar_kg",
+   "ar": "حديد تسليح مورد ومركب",
+   "unit": "kg",
+   "rate": 3.9,
+   "all": [
+    "rebar|reinforc\\w* steel|steel reinforcement|حديد تسليح|حديد التسليح"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "formwork",
+   "ar": "شدات خشبية/معدنية",
+   "unit": "m2",
+   "rate": 65,
+   "all": [
+    "formwork|shuttering|شدات|طوبار|قوالب"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "hollowcore",
+   "ar": "بلاطات مسبقة الصب (هولوكور)",
+   "unit": "m2",
+   "rate": 260,
+   "all": [
+    "hollow.?core|precast slab|بلاطات مسبقة|هولوكور|هولو كور"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "screed",
+   "ar": "سكريد تسوية",
+   "unit": "m2",
+   "rate": 35,
+   "all": [
+    "screed|سكريد|تسوية أرضيات|طبقة تسوية"
+   ],
+   "none": [
+    "membrane|لفائف|waterproof"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "expansion_joint",
+   "ar": "فواصل تمدد",
+   "unit": "ml",
+   "rate": 85,
+   "all": [
+    "expansion joint|movement joint|فواصل تمدد|فاصل تمدد|فواصل التمدد"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "waterstop",
+   "ar": "مانع تسرب (Water stop)",
+   "unit": "ml",
+   "rate": 45,
+   "all": [
+    "water.?stop|مانع تسرب|ووتر ستوب"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "block_150",
+   "ar": "بلوك 150مم",
+   "unit": "m2",
+   "rate": 62,
+   "all": [
+    "block|chb|بلوك",
+    "150|15\\s*سم"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "red_brick",
+   "ar": "طوب أحمر",
+   "unit": "m2",
+   "rate": 95,
+   "all": [
+    "red brick|clay brick|طوب أحمر|طوب احمر|طابوق"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "gypsum_partition",
+   "ar": "قواطع جبس بورد",
+   "unit": "m2",
+   "rate": 115,
+   "all": [
+    "partition|قواطع|فواصل|dry.?wall",
+    "gypsum|جبس|جبسي|dry.?wall"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "glass_partition",
+   "ar": "قواطع زجاجية",
+   "unit": "m2",
+   "rate": 520,
+   "all": [
+    "glass partition|frameless|قواطع زجاج|فواصل زجاج|قاطع زجاجي"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "toilet_cubicle",
+   "ar": "كبائن حمامات HPL",
+   "unit": "m2",
+   "rate": 450,
+   "all": [
+    "cubicle|كبائن|قواطع حمامات|hpl"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "acoustic_panel",
+   "ar": "ألواح صوتية للجدران",
+   "unit": "m2",
+   "rate": 180,
+   "all": [
+    "acoustic|صوتي|صوتية|عازل للصوت"
+   ],
+   "none": [
+    "ceiling|سقف|insulation|عزل حراري"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "texture_paint",
+   "ar": "دهان بروفايل/ملمس",
+   "unit": "m2",
+   "rate": 42,
+   "all": [
+    "texture|بروفايل|جرافياتو|ملمس|رولمات"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "marble",
+   "ar": "رخام طبيعي",
+   "unit": "m2",
+   "rate": 260,
+   "all": [
+    "marble|رخام"
+   ],
+   "none": [
+    "artificial|صناعي|كوريان|corian"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "vinyl",
+   "ar": "أرضيات فينيل",
+   "unit": "m2",
+   "rate": 95,
+   "all": [
+    "vinyl|فينيل|lvt|pvc floor"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "carpet",
+   "ar": "موكيت",
+   "unit": "m2",
+   "rate": 85,
+   "all": [
+    "carpet|موكيت|سجاد"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "raised_floor",
+   "ar": "أرضيات مرتفعة",
+   "unit": "m2",
+   "rate": 380,
+   "all": [
+    "raised floor|access floor|أرضيات مرتفعة|ارضيات مرتفعة"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "rubber_floor",
+   "ar": "أرضيات مطاطية",
+   "unit": "m2",
+   "rate": 120,
+   "all": [
+    "rubber|مطاط|مطاطية"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "stone_cladding",
+   "ar": "كسوة حجر طبيعي",
+   "unit": "m2",
+   "rate": 260,
+   "all": [
+    "stone cladding|natural stone|كسوة حجر|حجر طبيعي|حجر رياض|حجر الرياض"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "skirting",
+   "ar": "وزرة",
+   "unit": "ml",
+   "rate": 28,
+   "all": [
+    "skirting|وزرة|وزرات|نعلات"
+   ],
+   "none": [
+    "granite|جرانيت|marble|رخام"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "stair_nosing",
+   "ar": "حواف الدرج",
+   "unit": "ml",
+   "rate": 45,
+   "all": [
+    "nosing|حواف الدرج|حافة درج"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "sidewalk_tiles",
+   "ar": "بلاط أرصفة",
+   "unit": "m2",
+   "rate": 110,
+   "all": [
+    "sidewalk|pavement|رصيف|أرصفة|ارصفة",
+    "tile|بلاط|interlock|بلك|انترلوك"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "curtain_wall",
+   "ar": "حائط ستائري زجاجي",
+   "unit": "m2",
+   "rate": 950,
+   "all": [
+    "curtain wall|حائط ستائري|واجهات زجاجية|واجهة زجاجية|واجهات ستائرية"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "acp",
+   "ar": "كسوة ألواح ألمنيوم مركب (ACP)",
+   "unit": "m2",
+   "rate": 420,
+   "all": [
+    "\\bacp\\b|aluminium composite|aluminum composite|alucobond|كلادينج|كلادنج|ألواح ألمنيوم مركب|الكلادينج"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "grc",
+   "ar": "عناصر GRC",
+   "unit": "m2",
+   "rate": 380,
+   "all": [
+    "\\bgrc\\b|جي آر سي|خرسانة مسلحة بالألياف الزجاجية"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "glazing",
+   "ar": "زجاج مزدوج/مقسى",
+   "unit": "m2",
+   "rate": 330,
+   "all": [
+    "glazing|زجاج",
+    "double|مزدوج|tempered|مقسى|سيكوريت|laminated"
+   ],
+   "none": [
+    "door|باب|window|نافذة|شباك"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "skylight",
+   "ar": "منور/سكاي لايت",
+   "unit": "m2",
+   "rate": 1100,
+   "all": [
+    "skylight|سكاي لايت|منور"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "roof_sheeting",
+   "ar": "ألواح صاج للأسقف",
+   "unit": "m2",
+   "rate": 95,
+   "all": [
+    "metal deck|roof sheet|corrugated|صاج|ألواح معدنية|الواح معدنية"
+   ],
+   "none": [
+    "sandwich|pir|ساندوتش"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "shade",
+   "ar": "مظلات (قماش PVC / شد إنشائي)",
+   "unit": "m2",
+   "rate": 260,
+   "all": [
+    "shade|مظلة|مظلات|canopy|tensile"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "xps_insulation",
+   "ar": "عزل حراري بوليسترين",
+   "unit": "m2",
+   "rate": 45,
+   "all": [
+    "polystyrene|بوليسترين|xps|extruded|thermal insulation|عزل حراري"
+   ],
+   "none": [
+    "pipe|duct|دكت|مواسير"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "pu_spray",
+   "ar": "رش عزل بولي يوريثين",
+   "unit": "m2",
+   "rate": 55,
+   "all": [
+    "polyurethane|بولي يوريثين|بولي يوريثان|pu foam|رش فوم"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cementitious_wp",
+   "ar": "عزل أسمنتي/كريستالي",
+   "unit": "m2",
+   "rate": 38,
+   "all": [
+    "cementitious|crystalline|أسمنتي|اسمنتي|كريستالي"
+   ],
+   "none": [
+    "plaster|لياسة"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "liquid_membrane",
+   "ar": "عزل سائل (Liquid membrane)",
+   "unit": "m2",
+   "rate": 48,
+   "all": [
+    "liquid|سائل",
+    "membrane|عزل|waterproof"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "gravel",
+   "ar": "طبقة بحص للأسطح",
+   "unit": "m2",
+   "rate": 14,
+   "all": [
+    "gravel|بحص|حصى|حصويات"
+   ],
+   "none": [
+    "concrete|خرسان|base|أساس"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "auto_door",
+   "ar": "باب زجاجي أوتوماتيكي",
+   "unit": "nr",
+   "rate": 18500,
+   "all": [
+    "automatic|أوتوماتيك|اوتوماتيك|sensor|حساس",
+    "door|باب|أبواب"
+   ],
+   "none": [
+    "gate|بوابة"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "glass_door",
+   "ar": "باب زجاجي Frameless",
+   "unit": "nr",
+   "rate": 4200,
+   "all": [
+    "glass door|frameless door|باب زجاج|أبواب زجاج|ابواب زجاج"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "alu_door",
+   "ar": "باب ألمنيوم",
+   "unit": "nr",
+   "rate": 2600,
+   "all": [
+    "alumin|ألمنيوم|المنيوم|ألومنيوم",
+    "door|باب|أبواب"
+   ],
+   "none": [
+    "window|نافذة|شباك"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "ironmongery",
+   "ar": "طقم إكسسوارات أبواب",
+   "unit": "nr",
+   "rate": 350,
+   "all": [
+    "ironmongery|hardware set|إكسسوارات الأبواب|اكسسوارات الابواب|أقفال|اقفال"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "grating",
+   "ar": "شبك جريتنج",
+   "unit": "m2",
+   "rate": 380,
+   "all": [
+    "grating|جريتنج|جريتينج"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "chain_link",
+   "ar": "سياج شبكي",
+   "unit": "ml",
+   "rate": 95,
+   "all": [
+    "chain.?link|سياج شبكي|شبك سياج|شبك حماية"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "misc_steel",
+   "ar": "أعمال حديد متنوعة",
+   "unit": "kg",
+   "rate": 14,
+   "all": [
+    "miscellaneous steel|misc\\w* steel|حديد متنوع|أعمال حديد|اعمال حديد|steel works"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "jersey_barrier",
+   "ar": "حواجز خرسانية (نيوجيرسي)",
+   "unit": "ml",
+   "rate": 280,
+   "all": [
+    "new jersey|jersey barrier|حواجز خرسانية|نيوجيرسي"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "duct_insulation",
+   "ar": "عزل مجاري الهواء",
+   "unit": "m2",
+   "rate": 45,
+   "all": [
+    "insulation|عزل",
+    "\\bduct|دكت|مجاري"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "duct_m2",
+   "ar": "مجاري هواء صاج مجلفن",
+   "unit": "m2",
+   "rate": 115,
+   "all": [
+    "\\bduct|دكت|مجاري هواء|مجاري الهواء"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "duct_kg",
+   "ar": "مجاري هواء صاج مجلفن",
+   "unit": "kg",
+   "rate": 32,
+   "all": [
+    "\\bduct|دكت|مجاري"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "diffuser",
+   "ar": "مخارج/مراجع هواء (Diffusers & Grilles)",
+   "unit": "nr",
+   "rate": 180,
+   "all": [
+    "diffuser|grille|register|مخرج هواء|مخارج هواء|ناشر|فتحات تكييف|مراجع هواء"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "vrf_indoor",
+   "ar": "وحدة VRF داخلية",
+   "unit": "nr",
+   "rate": 6800,
+   "all": [
+    "vrf|vrv",
+    "indoor|داخلي|داخلية|cassette|كاسيت|ducted"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "vrf_outdoor",
+   "ar": "وحدة VRF خارجية",
+   "unit": "nr",
+   "rate": 62000,
+   "all": [
+    "vrf|vrv",
+    "outdoor|خارجي|خارجية|condensing"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "ahu",
+   "ar": "وحدة مناولة هواء AHU",
+   "unit": "nr",
+   "rate": 95000,
+   "all": [
+    "\\bahu\\b|air handling|وحدة مناولة|مناولة الهواء"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "fcu",
+   "ar": "وحدة ملف مروحي FCU",
+   "unit": "nr",
+   "rate": 5200,
+   "all": [
+    "\\bfcu\\b|fan coil|ملف مروحي"
+   ],
+   "none": [
+    "cable|كابل|isolator|disconnect|فصل"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "package_unit",
+   "ar": "وحدة تكييف مجمعة (Package)",
+   "unit": "nr",
+   "rate": 38000,
+   "all": [
+    "package unit|packaged unit|rooftop unit|وحدة مجمعة|باكج"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "refrigerant_pipe",
+   "ar": "مواسير نحاس للتبريد",
+   "unit": "ml",
+   "rate": 120,
+   "all": [
+    "copper pipe|refrigerant|مواسير نحاس|ماسورة نحاس"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "inline_fan",
+   "ar": "مروحة خط (Inline)",
+   "unit": "nr",
+   "rate": 2600,
+   "all": [
+    "inline fan|in.?line fan|مروحة خط"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "kitchen_hood",
+   "ar": "شفاط مطبخ تجاري (Hood)",
+   "unit": "nr",
+   "rate": 9500,
+   "all": [
+    "kitchen hood|\\bhood\\b|شفاط مطبخ|هود"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "bms_point",
+   "ar": "نقطة نظام إدارة المباني BMS",
+   "unit": "nr",
+   "rate": 950,
+   "all": [
+    "\\bbms\\b|نظام إدارة المباني",
+    "point|نقطة|نقاط"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "arabic_wc",
+   "ar": "مرحاض عربي",
+   "unit": "nr",
+   "rate": 650,
+   "all": [
+    "arabic|عربي|squat",
+    "\\bw\\.?c\\b|toilet|مرحاض|كرسي"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "wc",
+   "ar": "مرحاض إفرنجي كامل",
+   "unit": "nr",
+   "rate": 1650,
+   "all": [
+    "water closet|\\bw\\.?c\\b|مرحاض|كرسي إفرنجي|كرسي افرنجي|toilet seat"
+   ],
+   "none": [
+    "accessor|إكسسوار|paper|ورق|partition|cubicle|كبائن"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "wash_basin",
+   "ar": "مغسلة كاملة بالخلاط",
+   "unit": "nr",
+   "rate": 1250,
+   "all": [
+    "wash.?basin|lavatory|مغسلة|حوض غسيل"
+   ],
+   "none": [
+    "counter|كاونتر"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "urinal",
+   "ar": "مبولة",
+   "unit": "nr",
+   "rate": 1100,
+   "all": [
+    "urinal|مبولة"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "kitchen_sink",
+   "ar": "حوض مطبخ ستانلس",
+   "unit": "nr",
+   "rate": 1400,
+   "all": [
+    "kitchen sink|حوض مطبخ|مجلى"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "shower",
+   "ar": "دش كامل",
+   "unit": "nr",
+   "rate": 950,
+   "all": [
+    "shower|\\bدش\\b"
+   ],
+   "none": [
+    "screen|كابينة"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "hand_spray",
+   "ar": "شطاف",
+   "unit": "nr",
+   "rate": 180,
+   "all": [
+    "hand spray|bidet|شطاف"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "grp_tank",
+   "ar": "خزان فايبر جلاس (GRP)",
+   "unit": "nr",
+   "rate": 18000,
+   "all": [
+    "\\bgrp\\b|fiber.?glass|فايبر|فيبر",
+    "tank|خزان"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "pe_tank",
+   "ar": "خزان بولي إيثيلين",
+   "unit": "nr",
+   "rate": 2800,
+   "all": [
+    "polyethylene|بولي إيثيلين|بولي ايثيلين|plastic|بلاستيك",
+    "tank|خزان"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "manhole_cover",
+   "ar": "غطاء غرفة تفتيش",
+   "unit": "nr",
+   "rate": 900,
+   "all": [
+    "manhole cover|غطاء مانهول|غطاء غرفة|أغطية غرف|اغطية"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "manhole",
+   "ar": "غرفة تفتيش كاملة",
+   "unit": "nr",
+   "rate": 3200,
+   "all": [
+    "manhole|غرفة تفتيش|غرف تفتيش|مناهيل|مانهول"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "grease_trap",
+   "ar": "مصيدة شحوم",
+   "unit": "nr",
+   "rate": 3800,
+   "all": [
+    "grease trap|مصيدة شحوم|مصيدة الزيوت|مصيدة دهون"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "catch_basin",
+   "ar": "غرفة تجميع أمطار",
+   "unit": "nr",
+   "rate": 3500,
+   "all": [
+    "catch basin|gully|مصافي أمطار|غرفة تجميع|مصفاة أمطار"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "ppr_63",
+   "ar": "مواسير PPR 63مم",
+   "unit": "ml",
+   "rate": 75,
+   "all": [
+    "ppr",
+    "63\\s*mm|63\\s*مم"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "ppr_40",
+   "ar": "مواسير PPR 40مم",
+   "unit": "ml",
+   "rate": 45,
+   "all": [
+    "ppr",
+    "40\\s*mm|40\\s*مم"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "ppr_32",
+   "ar": "مواسير PPR 32مم",
+   "unit": "ml",
+   "rate": 38,
+   "all": [
+    "ppr",
+    "32\\s*mm|32\\s*مم"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "upvc_10",
+   "ar": "مواسير UPVC 10 بوصة",
+   "unit": "ml",
+   "rate": 190,
+   "all": [
+    "upvc|pvc",
+    "10\"|10 inch|250\\s*mm"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "upvc_8",
+   "ar": "مواسير UPVC 8 بوصة",
+   "unit": "ml",
+   "rate": 140,
+   "all": [
+    "upvc|pvc",
+    "8\"|8 inch|200\\s*mm"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "hdpe_200",
+   "ar": "مواسير HDPE 200مم",
+   "unit": "ml",
+   "rate": 210,
+   "all": [
+    "hdpe|بولي إيثيلين عالي",
+    "200\\s*mm|200\\s*مم"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "hdpe_160",
+   "ar": "مواسير HDPE 160مم",
+   "unit": "ml",
+   "rate": 150,
+   "all": [
+    "hdpe|بولي إيثيلين عالي",
+    "160\\s*mm|160\\s*مم"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "hdpe_110",
+   "ar": "مواسير HDPE 110مم",
+   "unit": "ml",
+   "rate": 85,
+   "all": [
+    "hdpe|بولي إيثيلين عالي",
+    "110\\s*mm|110\\s*مم"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "hdpe_63",
+   "ar": "مواسير HDPE 63مم",
+   "unit": "ml",
+   "rate": 45,
+   "all": [
+    "hdpe|بولي إيثيلين عالي",
+    "63\\s*mm|63\\s*مم"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "di_pipe",
+   "ar": "مواسير حديد دكتايل",
+   "unit": "ml",
+   "rate": 420,
+   "all": [
+    "ductile|دكتايل|حديد زهر مرن"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "concrete_pipe",
+   "ar": "مواسير خرسانية لتصريف الأمطار",
+   "unit": "ml",
+   "rate": 450,
+   "all": [
+    "\\brcp\\b|concrete pipe|مواسير خرسانية|ماسورة خرسانية"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "gate_valve",
+   "ar": "محبس بوابي",
+   "unit": "nr",
+   "rate": 1100,
+   "all": [
+    "gate valve|محبس بوابي|صمام بوابي|بوابة محبس"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "check_valve",
+   "ar": "صمام عدم رجوع",
+   "unit": "nr",
+   "rate": 900,
+   "all": [
+    "check valve|non.?return|صمام عدم رجوع"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "water_meter",
+   "ar": "عداد مياه",
+   "unit": "nr",
+   "rate": 650,
+   "all": [
+    "water meter|عداد مياه|عداد المياه"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "fire_hydrant",
+   "ar": "حنفية حريق خارجية",
+   "unit": "nr",
+   "rate": 6500,
+   "all": [
+    "hydrant|حنفية حريق|مأخذ حريق|محبس حريق"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "sprinkler_head",
+   "ar": "رشاش حريق",
+   "unit": "nr",
+   "rate": 140,
+   "all": [
+    "sprinkler|رشاش",
+    "head|رأس|رؤوس|pendent|upright|pendant"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "fhc",
+   "ar": "صندوق حريق بالخرطوم",
+   "unit": "nr",
+   "rate": 3200,
+   "all": [
+    "hose reel|hose cabinet|fire cabinet|صندوق حريق|صناديق حريق|خرطوم حريق"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "fm200",
+   "ar": "نظام إطفاء بالغاز FM-200",
+   "unit": "ls",
+   "rate": 85000,
+   "all": [
+    "fm.?200|novec|إطفاء بالغاز|اطفاء بالغاز|clean agent"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "addr_detector",
+   "ar": "كاشف معنون",
+   "unit": "nr",
+   "rate": 260,
+   "all": [
+    "addressable|معنون|المعنون",
+    "detector|كاشف"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "addr_panel",
+   "ar": "لوحة إنذار حريق معنونة",
+   "unit": "nr",
+   "rate": 18000,
+   "all": [
+    "addressable|معنون|المعنون",
+    "panel|لوحة|facp"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "fire_pipe",
+   "ar": "مواسير حريق حديد SCH40",
+   "unit": "ml",
+   "rate": 160,
+   "all": [
+    "fire|حريق|إطفاء|اطفاء",
+    "pipe|مواسير|ماسورة",
+    "steel|حديد|sch"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "emergency_fixture",
+   "ar": "وحدة إنارة طوارئ",
+   "unit": "nr",
+   "rate": 280,
+   "all": [
+    "emergency light|إنارة طوارئ|انارة طوارئ|وحدة طوارئ"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "exit_sign",
+   "ar": "لوحة مخرج مضيئة",
+   "unit": "nr",
+   "rate": 260,
+   "all": [
+    "exit sign|لوحة مخرج|لوحات مخرج"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_4x300",
+   "ar": "كابل 4×300 مم² XLPE",
+   "unit": "ml",
+   "rate": 1000,
+   "all": [
+    "\\b4\\s*c?\\s*[x×]\\s*300(?!\\d)|\\b4c\\s*300(?!\\d)"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_4x240",
+   "ar": "كابل 4×240 مم² XLPE",
+   "unit": "ml",
+   "rate": 820,
+   "all": [
+    "\\b4\\s*c?\\s*[x×]\\s*240(?!\\d)|\\b4c\\s*240(?!\\d)"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_4x185",
+   "ar": "كابل 4×185 مم² XLPE",
+   "unit": "ml",
+   "rate": 640,
+   "all": [
+    "\\b4\\s*c?\\s*[x×]\\s*185(?!\\d)|\\b4c\\s*185(?!\\d)"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_4x150",
+   "ar": "كابل 4×150 مم² XLPE",
+   "unit": "ml",
+   "rate": 520,
+   "all": [
+    "\\b4\\s*c?\\s*[x×]\\s*150(?!\\d)|\\b4c\\s*150(?!\\d)"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_4x120",
+   "ar": "كابل 4×120 مم² XLPE",
+   "unit": "ml",
+   "rate": 430,
+   "all": [
+    "\\b4\\s*c?\\s*[x×]\\s*120(?!\\d)|\\b4c\\s*120(?!\\d)"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_4x50",
+   "ar": "كابل 4×50 مم² XLPE",
+   "unit": "ml",
+   "rate": 185,
+   "all": [
+    "\\b4\\s*c?\\s*[x×]\\s*50(?!\\d)|\\b4c\\s*50(?!\\d)"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_4x35",
+   "ar": "كابل 4×35 مم² XLPE",
+   "unit": "ml",
+   "rate": 140,
+   "all": [
+    "\\b4\\s*c?\\s*[x×]\\s*35(?!\\d)|\\b4c\\s*35(?!\\d)"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_4x16",
+   "ar": "كابل 4×16 مم² XLPE",
+   "unit": "ml",
+   "rate": 75,
+   "all": [
+    "\\b4\\s*c?\\s*[x×]\\s*16(?!\\d)|\\b4c\\s*16(?!\\d)"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_4x10",
+   "ar": "كابل 4×10 مم² XLPE",
+   "unit": "ml",
+   "rate": 52,
+   "all": [
+    "\\b4\\s*c?\\s*[x×]\\s*10(?!\\d)|\\b4c\\s*10(?!\\d)"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_3x1_5",
+   "ar": "كابل/سلك 3×1.5 مم²",
+   "unit": "ml",
+   "rate": 7,
+   "all": [
+    "3\\s*[x×]\\s*1\\.5"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_1x16",
+   "ar": "سلك 1×16 مم²",
+   "unit": "ml",
+   "rate": 18,
+   "all": [
+    "\\b1\\s*[x×]\\s*16(?!\\d)"
+   ],
+   "none": [
+    "[2-5]\\s*[x×]\\s*\\d"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "cable_tray",
+   "ar": "حامل كابلات (Tray/Ladder/Trunking)",
+   "unit": "ml",
+   "rate": 140,
+   "all": [
+    "cable tray|cable ladder|trunking|حامل كابلات|حوامل كابلات|ترانكات|ترنكات"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "conduit",
+   "ar": "مواسير كهرباء (Conduit)",
+   "unit": "ml",
+   "rate": 12,
+   "all": [
+    "conduit|مواسير كهرباء|ماسورة كهرباء"
+   ],
+   "none": [
+    "cable|كابل|wire|سلك"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "transformer_1000",
+   "ar": "محول 1000-1500 ك.ف.أ",
+   "unit": "nr",
+   "rate": 210000,
+   "all": [
+    "transformer|محول",
+    "1000|1500|1250"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "transformer_500",
+   "ar": "محول 500-800 ك.ف.أ",
+   "unit": "nr",
+   "rate": 120000,
+   "all": [
+    "transformer|محول",
+    "500|630|800"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "transformer",
+   "ar": "محول كهربائي",
+   "unit": "nr",
+   "rate": 150000,
+   "all": [
+    "transformer|محول كهرب|محولات"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "generator_500",
+   "ar": "مولد احتياطي 400-600 ك.ف.أ",
+   "unit": "nr",
+   "rate": 260000,
+   "all": [
+    "generator|مولد",
+    "400|500|600"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "generator",
+   "ar": "مولد احتياطي",
+   "unit": "nr",
+   "rate": 180000,
+   "all": [
+    "generator|مولد|مولدات"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "ats",
+   "ar": "مفتاح تحويل آلي ATS",
+   "unit": "nr",
+   "rate": 35000,
+   "all": [
+    "\\bats\\b|automatic transfer|مفتاح تحويل"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "ups",
+   "ar": "مزود طاقة غير منقطعة UPS",
+   "unit": "nr",
+   "rate": 28000,
+   "all": [
+    "\\bups\\b|مزود طاقة"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "rmu",
+   "ar": "وحدة حلقة رئيسية RMU",
+   "unit": "nr",
+   "rate": 95000,
+   "all": [
+    "\\brmu\\b|ring main"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "street_light",
+   "ar": "عمود إنارة شارع كامل",
+   "unit": "nr",
+   "rate": 6500,
+   "all": [
+    "street light|street lighting|إنارة شوارع|انارة شوارع|عمود إنارة|أعمدة إنارة|اعمدة انارة|lighting pole"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "flood_light",
+   "ar": "كشاف إنارة خارجي",
+   "unit": "nr",
+   "rate": 1100,
+   "all": [
+    "flood.?light|floodlight|كشاف"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "bollard",
+   "ar": "إنارة أرضية (Bollard)",
+   "unit": "nr",
+   "rate": 1200,
+   "all": [
+    "bollard|إنارة أرضية|انارة ارضية"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "led_strip",
+   "ar": "شريط إضاءة LED",
+   "unit": "ml",
+   "rate": 55,
+   "all": [
+    "led strip|light strip|شريط ليد|شريط إضاءة|شريط اضاءة"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "downlight",
+   "ar": "سبوت إنارة",
+   "unit": "nr",
+   "rate": 120,
+   "all": [
+    "downlight|down light|spot.?light|سبوت"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "led_panel",
+   "ar": "بانل LED 60×60",
+   "unit": "nr",
+   "rate": 190,
+   "all": [
+    "panel|بانل",
+    "60\\s*[x×]\\s*60|600\\s*[x×]\\s*600",
+    "led|ليد|إضاءة|اضاءة|light"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "lighting_point",
+   "ar": "نقطة إنارة كاملة",
+   "unit": "nr",
+   "rate": 140,
+   "all": [
+    "lighting point|light point|نقطة إنارة|نقاط إنارة|نقطة انارة|مخرج إنارة"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "power_point",
+   "ar": "نقطة كهرباء كاملة",
+   "unit": "nr",
+   "rate": 160,
+   "all": [
+    "power point|نقطة كهرباء|نقطة قدرة|نقاط قدرة|نقاط كهرباء"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "lightning",
+   "ar": "نظام حماية من الصواعق",
+   "unit": "ls",
+   "rate": 38000,
+   "all": [
+    "lightning|صواعق|مانعة"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "earthing_ls",
+   "ar": "نظام تأريض كامل",
+   "unit": "ls",
+   "rate": 25000,
+   "all": [
+    "earthing|grounding|تأريض|تاريض"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "kwh_meter",
+   "ar": "عداد كهرباء",
+   "unit": "nr",
+   "rate": 850,
+   "all": [
+    "kwh meter|energy meter|عداد كهرباء|عداد الكهرباء"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "solar_panel",
+   "ar": "لوح طاقة شمسية",
+   "unit": "nr",
+   "rate": 650,
+   "all": [
+    "solar panel|pv module|لوح شمسي|ألواح شمسية|الواح شمسية"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "access_control",
+   "ar": "تحكم دخول للباب (قارئ+قفل+زر)",
+   "unit": "nr",
+   "rate": 3200,
+   "all": [
+    "access control|تحكم دخول|التحكم بالدخول|قارئ بطاقات|card reader"
+   ],
+   "none": [
+    "panel|لوحة|controller"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "intercom",
+   "ar": "انتركم",
+   "unit": "nr",
+   "rate": 1800,
+   "all": [
+    "intercom|انتركم|إنتركم"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "pa_speaker",
+   "ar": "سماعة نظام صوتي",
+   "unit": "nr",
+   "rate": 350,
+   "all": [
+    "speaker|سماعة|سماعات|مكبر صوت"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "net_switch",
+   "ar": "سويتش شبكة",
+   "unit": "nr",
+   "rate": 6500,
+   "all": [
+    "switch",
+    "network|poe|managed|24.?port|48.?port|شبكة|منافذ"
+   ],
+   "none": [
+    "gang|disconnect|isolat|فصل|إنارة"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "rack",
+   "ar": "كابينة شبكة/بيانات",
+   "unit": "nr",
+   "rate": 5500,
+   "all": [
+    "\\brack\\b|كابينة شبكة|خزانة بيانات|data cabinet|server cabinet|خزانة شبكة"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "wifi_ap",
+   "ar": "نقطة وصول لاسلكية",
+   "unit": "nr",
+   "rate": 1400,
+   "all": [
+    "access point|نقطة وصول|wifi ap|wireless ap"
+   ],
+   "none": [
+    "control|تحكم"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "fiber",
+   "ar": "كابل ألياف ضوئية",
+   "unit": "ml",
+   "rate": 18,
+   "all": [
+    "fib(er|re)|فايبر|ألياف ضوئية|الياف ضوئية"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "tv_point",
+   "ar": "نقطة تلفزيون/ستلايت",
+   "unit": "nr",
+   "rate": 220,
+   "all": [
+    "tv point|tv outlet|نقطة تلفزيون|satellite|ستلايت"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "barrier_gate",
+   "ar": "حاجز بوابة بذراع",
+   "unit": "nr",
+   "rate": 16000,
+   "all": [
+    "barrier|حاجز|بوابة ذراع|ذراع آلي"
+   ],
+   "none": [
+    "vapou?r|عازل|jersey|خرسان"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "asphalt_wearing",
+   "ar": "طبقة أسفلت سطحية 50مم",
+   "unit": "m2",
+   "rate": 38,
+   "all": [
+    "asphalt|أسفلت|اسفلت",
+    "wearing|surface|سطحية|السطحية|50\\s*mm|5\\s*سم"
+   ],
+   "none": [
+    "base|binder|aggregate|أساس|رابطة|70\\s*mm"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "asphalt_binder",
+   "ar": "طبقة أسفلت رابطة 70مم",
+   "unit": "m2",
+   "rate": 45,
+   "all": [
+    "asphalt|أسفلت|اسفلت",
+    "base course|binder|رابطة|70\\s*mm|7\\s*سم"
+   ],
+   "none": [
+    "wearing|surface|سطحية|50\\s*mm"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "prime_coat",
+   "ar": "طبقة رش بيتوميني (Prime/Tack)",
+   "unit": "m2",
+   "rate": 4,
+   "all": [
+    "prime coat|tack coat|mc.?70|رش بيتوميني|طبقة لاصقة|رش لاصق"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "milling",
+   "ar": "كشط أسفلت",
+   "unit": "m2",
+   "rate": 12,
+   "all": [
+    "milling|كشط"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "traffic_sign",
+   "ar": "لوحة مرورية",
+   "unit": "nr",
+   "rate": 1500,
+   "all": [
+    "traffic sign|road sign|لوحة مرورية|لوحات مرورية|لوحات إرشادية مرورية"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "palm",
+   "ar": "نخلة مزروعة",
+   "unit": "nr",
+   "rate": 3500,
+   "all": [
+    "palm|نخيل|نخلة|نخل"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "shrub",
+   "ar": "شجيرات",
+   "unit": "nr",
+   "rate": 45,
+   "all": [
+    "shrub|شجيرات|شجيرة"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "tree",
+   "ar": "شجرة مزروعة",
+   "unit": "nr",
+   "rate": 950,
+   "all": [
+    "\\btree|شجر|أشجار|اشجار"
+   ],
+   "none": [
+    "شجيرات|شجيرة|shrub"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "ground_cover",
+   "ar": "مغطيات تربة",
+   "unit": "m2",
+   "rate": 55,
+   "all": [
+    "ground cover|مغطيات"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "artificial_grass",
+   "ar": "نجيل صناعي",
+   "unit": "m2",
+   "rate": 65,
+   "all": [
+    "artificial grass|synthetic turf|نجيل صناعي|عشب صناعي"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "ag_soil",
+   "ar": "تربة زراعية",
+   "unit": "m3",
+   "rate": 85,
+   "all": [
+    "agricultural soil|top.?soil|تربة زراعية|سماد|soil mix"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "irrigation_m2",
+   "ar": "شبكة ري (للمتر المربع)",
+   "unit": "m2",
+   "rate": 28,
+   "all": [
+    "irrigation|شبكة ري|نظام ري|الري|شبكة الري"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "irrigation_ls",
+   "ar": "نظام ري كامل",
+   "unit": "ls",
+   "rate": 45000,
+   "all": [
+    "irrigation|شبكة ري|نظام ري|الري"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "bench",
+   "ar": "مقعد خارجي",
+   "unit": "nr",
+   "rate": 2800,
+   "all": [
+    "bench|مقعد|مقاعد|جلسات خارجية"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "litter_bin",
+   "ar": "سلة مهملات",
+   "unit": "nr",
+   "rate": 950,
+   "all": [
+    "litter bin|waste bin|سلة مهملات|سلال مهملات|حاويات نفايات"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "engineer_m",
+   "ar": "مهندس (شهرياً)",
+   "unit": "month",
+   "rate": 16000,
+   "all": [
+    "engineer|مهندس"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "supervisor_m",
+   "ar": "مشرف (شهرياً)",
+   "unit": "month",
+   "rate": 9000,
+   "all": [
+    "supervisor|مشرف|foreman|ملاحظ"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "hvac_tech_m",
+   "ar": "فني تكييف (شهرياً)",
+   "unit": "month",
+   "rate": 7000,
+   "all": [
+    "hvac|تكييف|تبريد",
+    "technician|فني"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "electrician_m",
+   "ar": "فني كهرباء (شهرياً)",
+   "unit": "month",
+   "rate": 6000,
+   "all": [
+    "electrician|كهربائي|فني كهرباء"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "plumber_m",
+   "ar": "سباك (شهرياً)",
+   "unit": "month",
+   "rate": 5500,
+   "all": [
+    "plumber|سباك"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "technician_m",
+   "ar": "فني صيانة (شهرياً)",
+   "unit": "month",
+   "rate": 6500,
+   "all": [
+    "technician|فني"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "cleaner_m",
+   "ar": "عامل نظافة (شهرياً)",
+   "unit": "month",
+   "rate": 3200,
+   "all": [
+    "cleaner|janitor|عامل نظافة|عمال نظافة|نظافة"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "guard_m",
+   "ar": "حارس أمن (شهرياً)",
+   "unit": "month",
+   "rate": 4200,
+   "all": [
+    "guard|حارس|حراس|أمن"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "driver_m",
+   "ar": "سائق (شهرياً)",
+   "unit": "month",
+   "rate": 4000,
+   "all": [
+    "driver|سائق"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "labour_m",
+   "ar": "عامل (شهرياً)",
+   "unit": "month",
+   "rate": 3000,
+   "all": [
+    "labou?r|worker|عامل|عمالة|عمال"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "pest_m",
+   "ar": "مكافحة حشرات (شهرياً)",
+   "unit": "month",
+   "rate": 3500,
+   "all": [
+    "pest|مكافحة حشرات|رش مبيدات|مكافحة الحشرات"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "site_office_m",
+   "ar": "مكتب موقع/كرفان (شهرياً)",
+   "unit": "month",
+   "rate": 4500,
+   "all": [
+    "site office|caravan|porta.?cabin|مكتب موقع|كرفان|كرافان"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "crane_d",
+   "ar": "رافعة (يومياً)",
+   "unit": "day",
+   "rate": 2500,
+   "all": [
+    "crane|رافعة|كرين"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "excavator_d",
+   "ar": "حفار/بوكلين (يومياً)",
+   "unit": "day",
+   "rate": 1500,
+   "all": [
+    "excavator|حفار|بوكلين|شيول|loader"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "truck_d",
+   "ar": "شاحنة/قلاب (يومياً)",
+   "unit": "day",
+   "rate": 900,
+   "all": [
+    "truck|شاحنة|قلاب|tipper|dumper"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "kitchen_cab",
+   "ar": "خزائن مطبخ",
+   "unit": "ml",
+   "rate": 1300,
+   "all": [
+    "kitchen cabinet|خزائن مطبخ|دواليب مطبخ|خزائن المطبخ"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "desk",
+   "ar": "مكتب/محطة عمل",
+   "unit": "nr",
+   "rate": 2200,
+   "all": [
+    "\\bdesk|workstation|محطة عمل|طاولة مكتب"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "office_chair",
+   "ar": "كرسي مكتبي",
+   "unit": "nr",
+   "rate": 950,
+   "all": [
+    "chair|كرسي",
+    "office|مكتبي|executive|تنفيذي|task|operator|زوار|visitor"
+   ],
+   "none": [
+    "\\bw\\.?c\\b|toilet|مرحاض|إفرنجي|افرنجي|عربي"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "meeting_table",
+   "ar": "طاولة اجتماعات",
+   "unit": "nr",
+   "rate": 6500,
+   "all": [
+    "meeting table|conference table|طاولة اجتماعات"
+   ],
+   "none": [],
+   "confidence": "b"
+  },
+  {
+   "key": "locker",
+   "ar": "خزائن/دواليب",
+   "unit": "nr",
+   "rate": 1800,
+   "all": [
+    "locker|خزائن|دولاب|دواليب|cabinet"
+   ],
+   "none": [
+    "data|network|fire|hose|حريق|بيانات|كهرباء|electric|kitchen|مطبخ|rack"
+   ],
+   "confidence": "b"
+  },
+  {
+   "key": "escalator",
+   "ar": "سلم كهربائي",
+   "unit": "nr",
+   "rate": 650000,
+   "all": [
+    "escalator|سلم كهربائي|سلالم كهربائية|سلالم متحركة"
+   ],
+   "none": [],
+   "confidence": "c"
+  },
+  {
+   "key": "elevator",
+   "ar": "مصعد ركاب كامل",
+   "unit": "nr",
+   "rate": 185000,
+   "all": [
+    "elevator|\\blift\\b|مصعد|مصاعد"
+   ],
+   "none": [
+    "lifting|forklift|رافعة"
+   ],
    "confidence": "c"
   },
   {
@@ -708,7 +2811,7 @@
    "unit": "ml",
    "rate": 36,
    "all": [
-    "4\\s*x\\s*6"
+    "\\b4\\s*c?\\s*[x×]\\s*6(?!\\d)|\\b4c\\s*6(?!\\d)"
    ],
    "none": [],
    "confidence": "b"

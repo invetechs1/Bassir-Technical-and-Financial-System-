@@ -412,7 +412,8 @@ function renderFin(d) {
     ? `<div class="panel" style="border:2px solid var(--danger,#c0392b);background:rgba(192,57,43,.06)">
         <h3>⛔ ${t("draft_gate_title")}: ${unpriced.length} ${t("draft_gate_of")} ${boq.length}</h3>
         <p class="muted">${t("draft_gate_hint")}</p>
-        <p class="muted">${unpriced.slice(0, 8).map((l) => "• " + escH(((l.ref || "") + " " + l.name).slice(0, 80))).join("<br>")}${unpriced.length > 8 ? "<br>…" : ""}</p></div>`
+        <p class="muted">${unpriced.slice(0, 8).map((l) => "• " + escH(((l.ref || "") + " " + l.name).slice(0, 80))).join("<br>")}${unpriced.length > 8 ? "<br>…" : ""}</p>
+        <button class="btn gold sm" onclick="fillProposalPrices()">💰 ${t("pb_fill_one")}</button></div>`
     : refShare >= 30 ? `<div class="panel" style="border:1px solid var(--warn,#c98a00)"><p>⚠️ ${refShare}% ${t("ref_share_hint")}</p></div>` : "";
   $("#tab-fin").innerHTML = gate + `
     <div class="panel">
@@ -630,7 +631,48 @@ async function deleteCompanyPhoto(id) {
 function exportXlsx() { window.location = `/api/proposals/${currentProposal.id}/export/xlsx`; }
 
 /* ---------- قاعدة الأسعار ---------- */
+/* ---------- تطوير قاعدة الأسعار: التغطية والتعلم والصيانة ---------- */
+async function loadPriceHealth() {
+  if (!$("#pbHealth")) return;
+  let h;
+  try { h = await api("/api/prices/health"); } catch { return; }
+  const kpi = (v, l) => `<div style="flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px 14px">
+    <div style="font-size:26px;font-weight:700;color:var(--primary)">${v}</div><div class="muted" style="font-size:12px">${l}</div></div>`;
+  const src = (h.by_source || []).map((x) => `<div class="fin-row"><span>${escH(x.source)}</span><span class="num-cell">${x.count} (${x.pct}%)</span></div>`).join("");
+  const learned = (h.recent_learned || []).map((x) => `<li>${escH(x.name)} — <b>${fmt(x.unit_price)}</b> / ${escH(x.unit)} <span class="muted">(${escH(x.category)})</span></li>`).join("");
+  const dups = (h.duplicates || []).slice(0, 6).map((x) => `<li>${escH(x.name)}: ${fmt(x.a)} ↔ ${fmt(x.b)} <span class="muted">${escH(x.codes.join(" / "))}</span></li>`).join("");
+  $("#pbHealth").innerHTML = `
+    <h3>🧠 ${t("pb_title")}</h3>
+    <p class="muted">${t("pb_hint")}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">${kpi(h.items, t("pb_items"))}${kpi(h.learned, t("pb_learned"))}${kpi(h.rate_book, t("pb_rate_book"))}${kpi(h.unpriced_lines, t("pb_unpriced"))}</div>
+    <div class="row mt" style="gap:8px;flex-wrap:wrap">
+      <button class="btn gold" id="pbFillBtn" onclick="fillDraftPrices()">💰 ${t("pb_fill_btn")} ${h.drafts_with_gaps ? `(${h.drafts_with_gaps})` : ""}</button>
+    </div>
+    ${src ? `<h3 class="mt">${t("pb_sources")}</h3>${src}` : ""}
+    ${learned ? `<h3 class="mt">${t("pb_recent_learned")}</h3><ul>${learned}</ul>` : ""}
+    ${dups ? `<h3 class="mt">⚠️ ${t("pb_dups")} (${h.duplicates_count})</h3><ul>${dups}</ul>` : ""}
+    ${h.stale ? `<p class="muted mt">⏳ ${h.stale} ${t("pb_stale")}</p>` : ""}`;
+}
+async function fillDraftPrices() {
+  $("#pbFillBtn").disabled = true;
+  try {
+    const r = await api("/api/prices/fill-drafts", { method: "POST" });
+    toast(`✅ ${t("pb_filled")} ${r.filled} — ${r.proposals} ${t("pb_filled_props")}`);
+    loadPriceHealth();
+  } catch (err) { toast(err.message, true); }
+  finally { const b = $("#pbFillBtn"); if (b) b.disabled = false; }
+}
+async function fillProposalPrices() {
+  if (!currentProposal) return;
+  try {
+    const r = await api(`/api/proposals/${currentProposal.id}/fill-prices`, { method: "POST" });
+    toast(`✅ ${t("pb_filled")} ${r.filled}`);
+    viewProposal(r.proposal);
+  } catch (err) { toast(err.message, true); }
+}
+
 async function loadPrices() {
+  loadPriceHealth();
   const search = $("#prSearch").value || "";
   const cat = $("#prFilterCat").value || "";
   const items = await api(`/api/prices?search=${encodeURIComponent(search)}&category=${encodeURIComponent(cat)}`);
