@@ -54,6 +54,8 @@ def startup():
     init_profile_tables()
     from .prequal import init_prequal_tables
     init_prequal_tables()
+    from .review_agent import init_review_tables
+    init_review_tables()
     _convert_legacy_logos()
     _cleanup_stale_exports()
     if os.environ.get("AZOOM_DISABLE_BACKGROUND") != "1":
@@ -1493,6 +1495,108 @@ def proposal_fill_prices(pid: int):
     data["pricing_quality"] = pricing_quality(data.get("boq") or [], data.get("boq_mode"))
     db.update_proposal(pid, {"data": data})
     return {"ok": True, "filled": n, "proposal": db.get_proposal(pid)}
+
+
+# ------------------- مراجعة العروض قبل التسليم للعميل -------------------
+
+@app.get("/api/reviews")
+def reviews_list():
+    """العروض القابلة للمراجعة (عروض الشركة الفعلية لا المراجع) مع آخر مراجعة لكل منها."""
+    from .review_agent import review_summaries
+    summ = review_summaries()
+    out = []
+    for p in db.list_proposals_full():
+        d = p["data"]
+        if d.get("reference") or d.get("master"):
+            continue
+        fin = d.get("financial") or {}
+        out.append({"id": p["id"], "ref_no": p["ref_no"], "title": p["title"], "client": p["client"],
+                    "status": p["status"], "subtotal": fin.get("subtotal"), "lines": len(d.get("boq") or []),
+                    "updated_at": p.get("updated_at"), "review": summ.get(p["id"])})
+    return out
+
+
+def _review_proposal(pid: int) -> dict:
+    proposal = db.get_proposal(pid)
+    if not proposal:
+        raise HTTPException(404, "العرض غير موجود")
+    return proposal
+
+
+@app.post("/api/reviews/{pid}")
+def review_run(pid: int, files: list[UploadFile] = File(default=[])):
+    """تشغيل المراجعة: الأسعار مقابل أسعار الشركة + اكتمال العرض الفني (وكراسة المشروع إن رُفعت)."""
+    from .review_agent import run_review, save_review
+    proposal = _review_proposal(pid)
+    req_text = _read_uploads_text(files) if files else ""
+    review = run_review(proposal, req_text)
+    review["review_id"] = save_review(pid, review)
+    review.update(decision="", note="")
+    return review
+
+
+@app.get("/api/reviews/{pid}")
+def review_get(pid: int):
+    from .review_agent import latest_review
+    _review_proposal(pid)
+    r = latest_review(pid)
+    if not r:
+        raise HTTPException(404, "لم يُراجَع هذا العرض بعد")
+    return r
+
+
+def _rereview(pid: int, proposal: dict) -> dict:
+    from .boq_parser import pricing_quality
+    from .review_agent import run_review, save_review
+    data = proposal["data"]
+    data["financial"] = compute_financials(data.get("boq") or [])
+    data["pricing_quality"] = pricing_quality(data.get("boq") or [], data.get("boq_mode"))
+    db.update_proposal(pid, {"data": data})
+    fresh = db.get_proposal(pid)
+    review = run_review(fresh)
+    review["review_id"] = save_review(pid, review)
+    review.update(decision="", note="")
+    return review
+
+
+@app.post("/api/reviews/{pid}/apply-prices")
+def review_apply_prices(pid: int, body: dict):
+    """يعتمد سعر الشركة المرجعي للبنود المختارة ثم يعيد المراجعة."""
+    from .review_agent import apply_benchmarks
+    proposal = _review_proposal(pid)
+    idx = [int(i) for i in (body.get("indexes") or []) if str(i).lstrip("-").isdigit()]
+    n = apply_benchmarks(proposal, idx)
+    review = _rereview(pid, proposal)
+    review["applied"] = n
+    return review
+
+
+@app.post("/api/reviews/{pid}/add-sections")
+def review_add_sections(pid: int, body: dict):
+    """يضيف الأقسام الفنية الناقصة (من مكتبة الشركة أو قالب احترافي) ثم يعيد المراجعة."""
+    from .review_agent import add_missing_sections
+    proposal = _review_proposal(pid)
+    added = add_missing_sections(proposal, [str(k) for k in body.get("keys") or []])
+    review = _rereview(pid, proposal)
+    review["added"] = added
+    return review
+
+
+@app.post("/api/reviews/{pid}/decision")
+def review_decision(pid: int, body: dict):
+    """اعتماد العرض للتسليم أو إعادته للتعديل — يُسجَّل في سجل المراجعات."""
+    from .review_agent import decide, latest_review
+    _review_proposal(pid)
+    decision = body.get("decision")
+    if decision not in ("approved", "returned"):
+        raise HTTPException(400, "decision: approved أو returned")
+    r = latest_review(pid)
+    if not r:
+        raise HTTPException(400, "شغّل المراجعة أولاً")
+    if decision == "approved" and not r.get("ready") and not body.get("override"):
+        raise HTTPException(409, "العرض فيه ملاحظات مانعة — أصلحها أو اعتمده مع التجاوز وذكر السبب")
+    decide(pid, decision, str(body.get("note") or ""))
+    return {"ok": True, **(latest_review(pid) or {})}
 
 
 @app.get("/api/prices/health")

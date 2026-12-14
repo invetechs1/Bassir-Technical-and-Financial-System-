@@ -2778,7 +2778,7 @@
    "unit": "ml",
    "rate": 345,
    "all": [
-    "95\\s*mm|95mm|4\\s*x\\s*95"
+    "95\\s*(mm|مم)|\\b4\\s*c?\\s*[x×]\\s*95(?!\\d)"
    ],
    "none": [],
    "confidence": "b"
@@ -2789,7 +2789,7 @@
    "unit": "ml",
    "rate": 265,
    "all": [
-    "70\\s*mm|70mm|4\\s*x\\s*70"
+    "70\\s*(mm|مم)|\\b4\\s*c?\\s*[x×]\\s*70(?!\\d)"
    ],
    "none": [],
    "confidence": "b"
@@ -2800,7 +2800,7 @@
    "unit": "ml",
    "rate": 112,
    "all": [
-    "4\\s*x\\s*25\\s*mm|4\\s*x\\s*25mm|4 x 25"
+    "\\b4\\s*c?\\s*[x×]\\s*25(?!\\d)"
    ],
    "none": [],
    "confidence": "b"
@@ -2811,7 +2811,7 @@
    "unit": "ml",
    "rate": 36,
    "all": [
-    "\\b4\\s*c?\\s*[x×]\\s*6(?!\\d)|\\b4c\\s*6(?!\\d)"
+    "\\b4\\s*c?\\s*[x×]\\s*6(?!\\d)"
    ],
    "none": [],
    "confidence": "b"
@@ -2822,7 +2822,7 @@
    "unit": "ml",
    "rate": 23,
    "all": [
-    "3\\s*x\\s*6"
+    "\\b3\\s*c?\\s*[x×]\\s*6(?!\\d)"
    ],
    "none": [],
    "confidence": "b"
@@ -2833,7 +2833,7 @@
    "unit": "ml",
    "rate": 17,
    "all": [
-    "3\\s*x\\s*4\\b|3\\s*x\\s*4\\s*\\)"
+    "\\b3\\s*c?\\s*[x×]\\s*4(?![\\d.])"
    ],
    "none": [],
    "confidence": "b"
@@ -2844,7 +2844,7 @@
    "unit": "ml",
    "rate": 10,
    "all": [
-    "3\\s*x\\s*2\\.5"
+    "\\b3\\s*c?\\s*[x×]\\s*2\\.5"
    ],
    "none": [],
    "confidence": "b"

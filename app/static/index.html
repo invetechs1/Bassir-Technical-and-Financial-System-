@@ -25,6 +25,7 @@
     <div class="nav-group" data-i18n="navgrp_daily">العمل اليومي</div>
     <button class="nav-btn active" data-page="dashboard" data-i18n="nav_dashboard">لوحة التحكم</button>
     <button class="nav-btn" data-page="new" data-i18n="nav_new">عرض جديد</button>
+    <button class="nav-btn" data-page="review" data-i18n="nav_review">مراجعة قبل التسليم</button>
     <button class="nav-btn" data-page="proposals" data-i18n="nav_proposals">أرشيف العروض<span class="nav-count" id="cntProposals">—</span></button>
     <div class="nav-group" data-i18n="navgrp_knowledge">قواعد المعرفة</div>
     <button class="nav-btn" data-page="prices" data-i18n="nav_prices">قاعدة الأسعار<span class="nav-count" id="cntPrices">—</span></button>
@@ -157,6 +158,22 @@
           <span data-i18n="gen_spinner_text">جارٍ تحليل وثائق المشروع وإعداد العرض الفني والمالي والخطة التنفيذية...</span><br>
           <span class="muted" data-i18n="gen_spinner_hint">قد يستغرق التوليد بالذكاء الاصطناعي بضع دقائق للمشاريع الكبيرة</span>
         </div>
+      </div>
+    </section>
+
+    <!-- مراجعة العروض قبل التسليم -->
+    <section class="page" id="page-review">
+      <div class="page-head">
+        <div><h2 data-i18n="review_title">مراجعة العروض الفنية والمالية قبل التسليم</h2>
+          <p data-i18n="review_sub">مراجع تسعير يقارن كل سعر بأسعار الشركة، ومراجع فني يتحقق من اكتمال العرض الفني وتغطيته لكل متطلبات المشروع — ثم اعتماد العرض للتسليم أو إعادته للتعديل</p></div>
+      </div>
+      <div class="panel" id="rvDetail" style="display:none"></div>
+      <div class="panel">
+        <div class="t-wrap"><table id="rvTable">
+          <thead><tr><th data-i18n="th_ref">رقم العرض</th><th data-i18n="th_project">المشروع</th><th data-i18n="th_client">العميل</th>
+            <th data-i18n="th_status">الحالة</th><th data-i18n="rv_th_value">القيمة قبل الضريبة</th><th data-i18n="rv_th_last">آخر مراجعة</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
       </div>
     </section>
 
