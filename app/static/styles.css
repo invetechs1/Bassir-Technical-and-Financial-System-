@@ -74,7 +74,10 @@ body {
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto;                     /* القائمة أطول من الشاشة: تمرير داخل الشريط */
+  scrollbar-color: rgba(255,255,255,.22) transparent;
 }
+.sidebar::-webkit-scrollbar-thumb,
 .sidebar ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-color: transparent; }
 
 .brand {
