@@ -25,6 +25,7 @@
     <div class="nav-group" data-i18n="navgrp_daily">العمل اليومي</div>
     <button class="nav-btn active" data-page="dashboard" data-i18n="nav_dashboard">لوحة التحكم</button>
     <button class="nav-btn" data-page="new" data-i18n="nav_new">عرض جديد</button>
+    <button class="nav-btn" data-page="review" data-i18n="nav_review">مراجعة قبل التسليم</button>
     <button class="nav-btn" data-page="proposals" data-i18n="nav_proposals">أرشيف العروض<span class="nav-count" id="cntProposals">—</span></button>
     <div class="nav-group" data-i18n="navgrp_knowledge">قواعد المعرفة</div>
     <button class="nav-btn" data-page="prices" data-i18n="nav_prices">قاعدة الأسعار<span class="nav-count" id="cntPrices">—</span></button>
@@ -160,6 +161,22 @@
       </div>
     </section>
 
+    <!-- مراجعة العروض قبل التسليم -->
+    <section class="page" id="page-review">
+      <div class="page-head">
+        <div><h2 data-i18n="review_title">مراجعة العروض الفنية والمالية قبل التسليم</h2>
+          <p data-i18n="review_sub">مراجع تسعير يقارن كل سعر بأسعار الشركة، ومراجع فني يتحقق من اكتمال العرض الفني وتغطيته لكل متطلبات المشروع — ثم اعتماد العرض للتسليم أو إعادته للتعديل</p></div>
+      </div>
+      <div class="panel" id="rvDetail" style="display:none"></div>
+      <div class="panel">
+        <div class="t-wrap"><table id="rvTable">
+          <thead><tr><th data-i18n="th_ref">رقم العرض</th><th data-i18n="th_project">المشروع</th><th data-i18n="th_client">العميل</th>
+            <th data-i18n="th_status">الحالة</th><th data-i18n="rv_th_value">القيمة قبل الضريبة</th><th data-i18n="rv_th_last">آخر مراجعة</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </section>
+
     <!-- أرشيف العروض -->
     <section class="page" id="page-proposals">
       <div class="page-head">
@@ -223,6 +240,7 @@
           <label class="btn ghost sm" style="cursor:pointer"><span data-i18n="import_csv_label">⬆️ استيراد CSV</span><input type="file" id="csvImport" hidden accept=".csv"></label>
         </div>
       </div>
+      <div class="panel" id="pbHealth"></div>
       <div class="panel">
         <h3 data-i18n="add_price_title">إضافة / تحديث بند</h3>
         <div class="grid-3">

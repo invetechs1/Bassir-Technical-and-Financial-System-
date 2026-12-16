@@ -38,7 +38,10 @@ _UNIT_FAMILIES = {
            "no.", "nos.", "nr.", "unit", "units", "set", "sets", "pc", "pcs."),
     "ls": ("مقطوعية", "مقطوعيه", "مقطوع", "بالمقطوع", "ls", "l.s", "l.s.", "lumpsum", "item", "job", "lot"),
     "t": ("طن", "ton", "t"), "kg": ("كجم", "كغم", "kg"),
-    "month": ("شهر", "month"), "day": ("يوم", "day"), "year": ("سنة", "year"),
+    "month": ("شهر", "شهري", "شهرياً", "شهريا", "بالشهر", "month", "months", "monthly", "mo", "شخص/شهر",
+              "man-month", "manmonth"),
+    "day": ("يوم", "يومي", "يومياً", "يوميا", "باليوم", "day", "days", "daily"),
+    "year": ("سنة", "سنوي", "سنوياً", "year", "yearly", "annual"),
 }
 _UNIT_LOOKUP = {v: fam for fam, vals in _UNIT_FAMILIES.items() for v in vals}
 
@@ -352,6 +355,9 @@ _EN_STOP = {"and", "the", "for", "with", "of", "to", "in", "on", "as", "per", "a
 
 def _tokens(text: str) -> set[str]:
     text = re.sub(r"[\u064b-\u065f\u0670]", "", _norm(text)).lower()
+    # «13أمبير» و«25مم» ← «13 أمبير» و«25 مم»: الرقم والكلمة مفردتان (كانت تُكتب ملتصقة في بند ومنفصلة في آخر)
+    text = re.sub(r"(\d)([؀-ۿ])", r"\1 \2", text)
+    text = re.sub(r"([؀-ۿ])(\d)", r"\1 \2", text)
     text = text.translate(str.maketrans("أإآى", "اااي"))
     tokens = set()
     for token in re.split(r"[\s،؛;,/|()×xX*-]+", text):
@@ -385,6 +391,25 @@ def _numbers(tokens: set[str]) -> set[str]:
     return {t for t in tokens if t.replace(".", "").isdigit()}
 
 
+# مفردات عربية عامة تتكرر في مئات البنود (بعد التطبيع: بلا «ال» وبالألف الموحدة)
+_AR_GENERIC = {"توريد", "تركيب", "تنفيذ", "اعمال", "عمال", "شامل", "شاملة", "شاملا", "كامل", "كاملة", "جميع",
+               "حسب", "مواصفات", "المواصفات", "مخططات", "المخططات", "لازمة", "يلزم", "مايلزم", "اختبار", "واختبار",
+               "وتشغيل", "تشغيل", "عمل", "بند", "مشروع", "ذلك", "يشمل", "ويشمل", "بما", "فيها", "وفق", "طبقا",
+               "تعليمات", "مهندس", "مشرف", "المشرف", "المهندس", "واعتماد", "اعتماد", "التوريد", "والتركيب"}
+
+
+_EXCLUSIVE = [{"احادي", "ثنائي", "ثلاثي", "رباعي"}, {"مفرد", "مزدوج"}, {"single", "double", "twin", "triple"},
+              {"داخلي", "خارجي"}, {"internal", "external"}, {"ذكور", "اناث"}, {"رجال", "نساء"}]
+
+
+def _contradicts(a: set, b: set) -> bool:
+    for group in _EXCLUSIVE:
+        x, y = a & group, b & group
+        if x and y and not (x & y):
+            return True
+    return False
+
+
 def _best_match(name: str, candidates: list, key=lambda c: c.get("name", ""), unit: str = ""):
     """أقرب مرشح بتقاطع المفردات — يشترط تقاطع مفردتين فأكثر ووحدة متوافقة.
 
@@ -408,10 +433,16 @@ def _best_match(name: str, candidates: list, key=lambda c: c.get("name", ""), un
         tn, cn = _numbers(target) | target_sizes, _numbers(cand_tokens) | _sizes(key(cand))
         if tn and cn and not (tn & cn):
             continue
-        overlap = len(target & cand_tokens)
-        if overlap < 2:
+        # صفتان متعارضتان (أحادي/ثنائي، مفرد/مزدوج) = بندان مختلفان مهما تشابه الباقي
+        if _contradicts(target, cand_tokens):
             continue
-        score = overlap / math.sqrt(len(target) * len(cand_tokens))
+        # الكلمات العامة («توريد»، «تركيب»، «شامل»...) لا تُثبت التماثل: كان «توريد وتركيب مرحاض»
+        # يطابق «توريد وتركيب مقبس بيانات RJ45» فيُسعَّر المرحاض بسعر مقبس الشبكة
+        meaningful = (target & cand_tokens) - _AR_GENERIC
+        overlap = len(meaningful)
+        if overlap < 2 and not (overlap == 1 and len(target - _AR_GENERIC) == 1):
+            continue
+        score = overlap / math.sqrt(max(1, len(target - _AR_GENERIC)) * max(1, len(cand_tokens - _AR_GENERIC)))
         if score > best_score:
             best, best_score = cand, score
     return best, best_score
@@ -472,8 +503,9 @@ def price_project_boq(items: list[dict], similar_refs: list[dict] | None = None)
     try:
         from .database import get_settings as _gs
         _s = _gs()
-        sell_factor = (1 + (float(_s.get("overhead_pct", 12)) + float(_s.get("risk_pct", 3))) / 100) * (
-            1 + float(_s.get("profit_pct", 15)) / 100)
+        from .proposal_builder import markups
+        _oh, _rk, _pf = markups(_s)
+        sell_factor = (1 + (_oh + _rk) / 100) * (1 + _pf / 100)
     except Exception:
         sell_factor = 1.3
     for ref in similar_refs or []:

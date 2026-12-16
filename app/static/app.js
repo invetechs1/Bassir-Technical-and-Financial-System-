@@ -119,6 +119,7 @@ function go(page) {
   $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
   if (page === "dashboard") loadDashboard();
   if (page === "proposals") loadProposals();
+  if (page === "review") loadReviews();
   if (page === "prices") loadPrices();
   if (page === "library") loadLibrary();
   if (ET_PAGE_KIND[page]) { applyEtKind(); loadEtimad(); }
@@ -313,6 +314,132 @@ $("#generateBtn").addEventListener("click", async () => {
   }
 });
 
+/* ---------- مراجعة العروض قبل التسليم ---------- */
+let RV_ID = null, RV_DATA = null, RV_ALL_LINES = false;
+async function loadReviews() {
+  const list = await api("/api/reviews");
+  $("#rvTable tbody").innerHTML = list.map((p) => {
+    const r = p.review;
+    const badge = r ? `<span class="tag ${r.ready ? "src" : "draft"}">${r.score}%</span> ${escH(r.verdict || "")}
+        ${r.decision === "approved" ? ` · <b style="color:var(--primary)">✅ ${t("rv_approved")}</b>` : r.decision === "returned" ? ` · ↩️ ${t("rv_returned")}` : ""}` : `<span class="muted">${t("rv_never")}</span>`;
+    return `<tr><td>${escH(p.ref_no)}</td><td>${escH(p.title.slice(0, 60))}</td><td>${escH((p.client || "").slice(0, 30))}</td>
+      <td><span class="tag ${p.status}">${t(STATUS_KEY[p.status]) || p.status}</span></td>
+      <td class="num-cell">${p.subtotal ? fmt(p.subtotal) : "—"}</td><td>${badge}</td>
+      <td><button class="btn sm ${r ? "ghost" : "gold"}" onclick="openReview(${p.id})">🔍 ${t("rv_open_btn")}</button></td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="muted">${t("proposals_empty")}</td></tr>`;
+}
+async function openReview(id) {
+  RV_ID = id; RV_ALL_LINES = false;
+  const el = $("#rvDetail");
+  el.style.display = "block";
+  el.innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+      <label class="muted" style="margin:0">${t("rv_req_label")}</label>
+      <input type="file" id="rvFiles" multiple accept=".pdf,.docx,.xlsx,.txt" style="max-width:320px">
+      <button class="btn gold" id="rvRunBtn" onclick="runReview()">🔍 ${t("rv_run_btn")}</button>
+      <span class="spinner" id="rvSpin"><span class="dot"></span><span>${t("rv_running")}</span></span>
+      <button class="btn ghost sm" onclick="$('#rvDetail').style.display='none'">✕</button></div>
+    <div id="rvBody" class="mt"></div>`;
+  el.scrollIntoView({ behavior: "smooth" });
+  try { RV_DATA = await api(`/api/reviews/${id}`); renderReview(); } catch { $("#rvBody").innerHTML = `<p class="muted">${t("rv_never")}</p>`; }
+}
+async function runReview() {
+  const form = new FormData();
+  for (const f of $("#rvFiles").files) form.append("files", f);
+  $("#rvRunBtn").disabled = true; $("#rvSpin").classList.add("on");
+  try { RV_DATA = await api(`/api/reviews/${RV_ID}`, { method: "POST", body: form }); renderReview(); loadReviews(); }
+  catch (err) { toast(err.message, true); }
+  finally { $("#rvRunBtn").disabled = false; $("#rvSpin").classList.remove("on"); }
+}
+function rvScoreBox(label, v, sub) {
+  const c = v >= 85 ? "#1E7A46" : v >= 70 ? "#B7791F" : "#B03A2E";
+  return `<div style="flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px 14px">
+    <div style="font-size:28px;font-weight:700;color:${c}">${v}%</div><div class="muted" style="font-size:12px">${label}${sub ? " · " + sub : ""}</div></div>`;
+}
+function renderReview() {
+  const r = RV_DATA, P = r.price, T = r.technical;
+  const color = r.ready ? "#1E7A46" : "#B03A2E";
+  const flagged = P.lines.filter((l) => l.flags.length);
+  const rows = (RV_ALL_LINES ? P.lines : flagged).map((l) => {
+    const canFix = l.benchmark && l.flags.some((f) => /سعر الشركة/.test(f[1]));
+    const dev = l.deviation == null ? "—" : `<b style="color:${l.deviation <= -20 ? "#B03A2E" : l.deviation >= 30 ? "#B7791F" : "inherit"}">${l.deviation > 0 ? "+" : ""}${l.deviation}%</b>`;
+    return `<tr><td>${canFix ? `<input type="checkbox" class="rvPick" value="${l.index}" checked>` : ""}</td><td>${escH(l.ref)}</td>
+      <td dir="auto">${escH(l.name.slice(0, 90))}</td><td>${escH(l.unit)}</td><td class="num-cell">${fmt(l.qty)}</td>
+      <td class="num-cell">${fmt(l.price)}</td><td class="num-cell">${l.benchmark ? fmt(l.benchmark) : "—"}<br><span class="muted" style="font-size:11px">${escH(l.benchmark_basis || "")}</span></td>
+      <td class="num-cell">${dev}</td><td>${l.flags.map((f) => `<span class="tag ${f[0] === "error" ? "draft" : f[0] === "warn" ? "est" : "src"}">${escH(f[1])}</span>`).join(" ")}</td></tr>`;
+  }).join("");
+  const checks = T.checks.map((c) => `<li>${c.ok ? "✅" : "❌"} ${escH(c.label)} ${c.critical && !c.ok ? `<span class="tag draft">${t("rv_critical")}</span>` : ""}
+      ${c.fixable ? `<label style="display:inline;margin:0 8px"><input type="checkbox" class="rvSec" value="${c.key}" checked> ${t("rv_add_it")}</label>` : ""}</li>`).join("");
+  const disc = T.disciplines.map((d) => `<span class="tag ${d.covered ? "src" : "draft"}">${d.covered ? "✓" : "✗"} ${escH(d.discipline)} (${d.boq_lines})</span>`).join(" ");
+  const reqs = (T.requirements || []).map((q) => `<tr><td>${q.covered ? "✅" : "❌"}</td><td dir="auto">${escH(q.text)}</td><td class="num-cell">${q.coverage}%</td></tr>`).join("");
+  const issues = [...(P.issues || []), ...(T.issues || [])].map((i) => `<li><span class="tag ${i.level === "error" ? "draft" : "est"}">${i.level === "error" ? t("rv_err") : t("rv_warn")}</span> ${escH(i.text)}</li>`).join("");
+  const cm = T.committee ? `<div class="panel"><h3>🏛️ ${t("rv_committee")} — ${T.committee.score}%</h3>
+      <p><b>${t("rv_strengths")}:</b></p><ul>${T.committee.strengths.map((x) => `<li>${escH(x)}</li>`).join("")}</ul>
+      <p><b>${t("rv_gaps")}:</b></p><ul>${T.committee.gaps.map((g) => `<li>${escH(g.gap)} — <span class="muted">${escH(g.fix)}</span></li>`).join("")}</ul></div>` : "";
+  const dec = r.decision === "approved" ? `<p style="color:var(--primary)"><b>✅ ${t("rv_approved")}</b> ${escH(r.note || "")} <span class="muted">${escH((r.decided_at || "").slice(0, 16))}</span></p>`
+    : r.decision === "returned" ? `<p><b>↩️ ${t("rv_returned")}</b> ${escH(r.note || "")}</p>` : "";
+  $("#rvBody").innerHTML = `
+    <div class="panel" style="background:${color};color:#fff;display:flex;justify-content:space-between;align-items:center">
+      <div><b style="font-size:18px">${escH(r.verdict)}</b><br><small>${r.blockers ? `${r.blockers} ${t("rv_blockers")}` : t("rv_no_blockers")}</small></div>
+      <b style="font-size:34px">${r.score}%</b></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      ${rvScoreBox(t("rv_price_score"), P.score, `${t("rv_cov")} ${P.benchmark_coverage}%`)}
+      ${rvScoreBox(t("rv_tech_score"), T.score, `${T.sections} ${t("rv_sections")}`)}
+      <div style="flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px 14px">
+        <div style="font-size:20px;font-weight:700">${P.weighted_deviation == null ? "—" : (P.weighted_deviation > 0 ? "+" : "") + P.weighted_deviation + "%"}</div>
+        <div class="muted" style="font-size:12px">${t("rv_wdev")} · ${t("rv_profit")} ${P.markups.profit}%</div></div></div>
+    ${issues ? `<div class="panel"><h3>${t("rv_issues")}</h3><ul>${issues}</ul></div>` : ""}
+    <div class="panel"><h3>💰 ${t("rv_price_title")} <span class="muted">(${flagged.length} ${t("rv_flagged")})</span></h3>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="btn sm" onclick="rvApplyPrices()">${t("rv_apply_btn")}</button>
+        ${P.lines.some((l) => !l.price) ? `<button class="btn sm gold" onclick="rvFillMissing()">💰 ${t("pb_fill_one")}</button>` : ""}
+        <button class="btn sm ghost" onclick="RV_ALL_LINES=!RV_ALL_LINES;renderReview()">${RV_ALL_LINES ? t("rv_show_flagged") : t("rv_show_all")}</button></div>
+      <div class="t-wrap mt"><table><thead><tr><th></th><th>${t("th_num")}</th><th>${t("th_item")}</th><th>${t("th_unit")}</th><th>${t("th_qty")}</th>
+        <th>${t("th_unit_price")}</th><th>${t("rv_th_company")}</th><th>${t("rv_th_dev")}</th><th>${t("rv_th_notes")}</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="9" class="muted">${t("rv_no_flags")}</td></tr>`}</tbody></table></div></div>
+    <div class="panel"><h3>📘 ${t("rv_tech_title")}</h3>
+      <ul style="list-style:none;padding:0">${checks}</ul>
+      ${T.checks.some((c) => c.fixable) ? `<button class="btn sm" onclick="rvAddSections()">${t("rv_add_btn")}</button>` : ""}
+      <h3 class="mt">${t("rv_disc_title")}</h3><div>${disc || `<span class="muted">—</span>`}</div>
+      ${reqs ? `<h3 class="mt">${t("rv_req_title")}</h3><div class="t-wrap"><table><tbody>${reqs}</tbody></table></div>` : `<p class="muted mt">${t("rv_req_hint")}</p>`}
+    </div>
+    ${cm}
+    <div class="panel"><h3>${t("rv_decision_title")}</h3>${dec}
+      <textarea id="rvNote" rows="2" placeholder="${t("rv_note_ph")}"></textarea>
+      <div class="row mt" style="gap:8px"><button class="btn" onclick="rvDecide('approved')">✅ ${t("rv_approve_btn")}</button>
+        <button class="btn ghost" onclick="rvDecide('returned')">↩️ ${t("rv_return_btn")}</button>
+        <button class="btn ghost" onclick="openProposal(${RV_ID})">📝 ${t("rv_edit_btn")}</button></div></div>`;
+}
+async function rvApplyPrices() {
+  const idx = [...$$(".rvPick")].filter((x) => x.checked).map((x) => +x.value);
+  if (!idx.length) return toast(t("rv_pick_none"), true);
+  try { RV_DATA = await api(`/api/reviews/${RV_ID}/apply-prices`, { method: "POST", json: { indexes: idx } }); toast(`✅ ${RV_DATA.applied} ${t("rv_applied")}`); renderReview(); loadReviews(); }
+  catch (err) { toast(err.message, true); }
+}
+async function rvFillMissing() {
+  try {
+    const r = await api(`/api/proposals/${RV_ID}/fill-prices`, { method: "POST" });
+    toast(`✅ ${t("pb_filled")} ${r.filled}`);
+    await runReview();
+  } catch (err) { toast(err.message, true); }
+}
+async function rvAddSections() {
+  const keys = [...$$(".rvSec")].filter((x) => x.checked).map((x) => x.value);
+  if (!keys.length) return toast(t("rv_pick_none"), true);
+  try { RV_DATA = await api(`/api/reviews/${RV_ID}/add-sections`, { method: "POST", json: { keys } }); toast(`✅ ${t("rv_added")}: ${RV_DATA.added.join("، ")}`); renderReview(); loadReviews(); }
+  catch (err) { toast(err.message, true); }
+}
+async function rvDecide(decision) {
+  const note = $("#rvNote").value.trim();
+  let body = { decision, note };
+  if (decision === "approved" && !RV_DATA.ready) {
+    if (!note) return toast(t("rv_override_note"), true);
+    if (!confirm(t("rv_override_confirm"))) return;
+    body.override = true;
+  }
+  try { RV_DATA = { ...RV_DATA, ...(await api(`/api/reviews/${RV_ID}/decision`, { method: "POST", json: body })) }; toast(t("msg_status_updated")); renderReview(); loadReviews(); }
+  catch (err) { toast(err.message, true); }
+}
+
 /* ---------- أرشيف العروض ---------- */
 async function loadProposals() {
   const proposals = await api("/api/proposals");
@@ -412,7 +539,8 @@ function renderFin(d) {
     ? `<div class="panel" style="border:2px solid var(--danger,#c0392b);background:rgba(192,57,43,.06)">
         <h3>⛔ ${t("draft_gate_title")}: ${unpriced.length} ${t("draft_gate_of")} ${boq.length}</h3>
         <p class="muted">${t("draft_gate_hint")}</p>
-        <p class="muted">${unpriced.slice(0, 8).map((l) => "• " + escH(((l.ref || "") + " " + l.name).slice(0, 80))).join("<br>")}${unpriced.length > 8 ? "<br>…" : ""}</p></div>`
+        <p class="muted">${unpriced.slice(0, 8).map((l) => "• " + escH(((l.ref || "") + " " + l.name).slice(0, 80))).join("<br>")}${unpriced.length > 8 ? "<br>…" : ""}</p>
+        <button class="btn gold sm" onclick="fillProposalPrices()">💰 ${t("pb_fill_one")}</button></div>`
     : refShare >= 30 ? `<div class="panel" style="border:1px solid var(--warn,#c98a00)"><p>⚠️ ${refShare}% ${t("ref_share_hint")}</p></div>` : "";
   $("#tab-fin").innerHTML = gate + `
     <div class="panel">
@@ -630,7 +758,48 @@ async function deleteCompanyPhoto(id) {
 function exportXlsx() { window.location = `/api/proposals/${currentProposal.id}/export/xlsx`; }
 
 /* ---------- قاعدة الأسعار ---------- */
+/* ---------- تطوير قاعدة الأسعار: التغطية والتعلم والصيانة ---------- */
+async function loadPriceHealth() {
+  if (!$("#pbHealth")) return;
+  let h;
+  try { h = await api("/api/prices/health"); } catch { return; }
+  const kpi = (v, l) => `<div style="flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px 14px">
+    <div style="font-size:26px;font-weight:700;color:var(--primary)">${v}</div><div class="muted" style="font-size:12px">${l}</div></div>`;
+  const src = (h.by_source || []).map((x) => `<div class="fin-row"><span>${escH(x.source)}</span><span class="num-cell">${x.count} (${x.pct}%)</span></div>`).join("");
+  const learned = (h.recent_learned || []).map((x) => `<li>${escH(x.name)} — <b>${fmt(x.unit_price)}</b> / ${escH(x.unit)} <span class="muted">(${escH(x.category)})</span></li>`).join("");
+  const dups = (h.duplicates || []).slice(0, 6).map((x) => `<li>${escH(x.name)}: ${fmt(x.a)} ↔ ${fmt(x.b)} <span class="muted">${escH(x.codes.join(" / "))}</span></li>`).join("");
+  $("#pbHealth").innerHTML = `
+    <h3>🧠 ${t("pb_title")}</h3>
+    <p class="muted">${t("pb_hint")}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">${kpi(h.items, t("pb_items"))}${kpi(h.learned, t("pb_learned"))}${kpi(h.rate_book, t("pb_rate_book"))}${kpi(h.unpriced_lines, t("pb_unpriced"))}</div>
+    <div class="row mt" style="gap:8px;flex-wrap:wrap">
+      <button class="btn gold" id="pbFillBtn" onclick="fillDraftPrices()">💰 ${t("pb_fill_btn")} ${h.drafts_with_gaps ? `(${h.drafts_with_gaps})` : ""}</button>
+    </div>
+    ${src ? `<h3 class="mt">${t("pb_sources")}</h3>${src}` : ""}
+    ${learned ? `<h3 class="mt">${t("pb_recent_learned")}</h3><ul>${learned}</ul>` : ""}
+    ${dups ? `<h3 class="mt">⚠️ ${t("pb_dups")} (${h.duplicates_count})</h3><ul>${dups}</ul>` : ""}
+    ${h.stale ? `<p class="muted mt">⏳ ${h.stale} ${t("pb_stale")}</p>` : ""}`;
+}
+async function fillDraftPrices() {
+  $("#pbFillBtn").disabled = true;
+  try {
+    const r = await api("/api/prices/fill-drafts", { method: "POST" });
+    toast(`✅ ${t("pb_filled")} ${r.filled} — ${r.proposals} ${t("pb_filled_props")}`);
+    loadPriceHealth();
+  } catch (err) { toast(err.message, true); }
+  finally { const b = $("#pbFillBtn"); if (b) b.disabled = false; }
+}
+async function fillProposalPrices() {
+  if (!currentProposal) return;
+  try {
+    const r = await api(`/api/proposals/${currentProposal.id}/fill-prices`, { method: "POST" });
+    toast(`✅ ${t("pb_filled")} ${r.filled}`);
+    viewProposal(r.proposal);
+  } catch (err) { toast(err.message, true); }
+}
+
 async function loadPrices() {
+  loadPriceHealth();
   const search = $("#prSearch").value || "";
   const cat = $("#prFilterCat").value || "";
   const items = await api(`/api/prices?search=${encodeURIComponent(search)}&category=${encodeURIComponent(cat)}`);

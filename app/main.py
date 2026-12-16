@@ -54,6 +54,8 @@ def startup():
     init_profile_tables()
     from .prequal import init_prequal_tables
     init_prequal_tables()
+    from .review_agent import init_review_tables
+    init_review_tables()
     _convert_legacy_logos()
     _cleanup_stale_exports()
     if os.environ.get("AZOOM_DISABLE_BACKGROUND") != "1":
@@ -677,7 +679,9 @@ def _validate_setting(key: str, value) -> str:
     def bad(msg):
         raise HTTPException(400, f"{key}: {msg}")
 
-    if key in _PCT_SETTINGS:
+    if key == "profit_fixed_pct" and not value.strip():
+        pass                                   # فارغ = هامش متغير (profit_pct)
+    elif key in _PCT_SETTINGS + ("profit_fixed_pct",):
         try:
             n = float(value)
         except ValueError:
@@ -1412,6 +1416,11 @@ def _build_proposal_data(title: str, client: str, entity_type: str, files_text: 
     # أقرب مشروع سابق ولا كلمات مفتاحية ولا تقدير الذكاء الاصطناعي (كان العرض يخرج ببنود
     # «كأنه مشروع آخر»). العرض يبقى بلا جدول ومسودة، مع تقرير الملفات وسبب الغياب
     from .boq_parser import boq_file_report, pricing_quality
+    if data.get("boq_mode") == "project" and data.get("boq"):
+        # المقدّر الأخير: لا يبقى بند من بنود المشروع بلا سعر (Claude أو وسيط البنود المشابهة — «راجعه»)
+        from .price_engine import estimate_missing
+        if estimate_missing(data["boq"]):
+            data["financial"] = compute_financials(data["boq"], db.get_settings())
     if project_text.strip() and data.get("boq_mode") != "project":
         report = boq_file_report(project_text)
         data["boq_discarded"] = {"mode": data.get("boq_mode"), "lines": len(data.get("boq") or [])}
@@ -1448,18 +1457,213 @@ def get_proposal(pid: int):
 @app.put("/api/proposals/{pid}")
 def put_proposal(pid: int, fields: dict):
     # عند تعديل جدول الكميات نعيد الحسابات المالية
+    from .price_engine import fill_missing_prices, learn_from_lines
+    previous = db.get_proposal(pid)
+    if not previous:
+        raise HTTPException(404, "العرض غير موجود")
     if "data" in fields and "boq" in fields["data"]:
-        previous = db.get_proposal(pid)
-        if not previous:
-            raise HTTPException(404, "العرض غير موجود")
         from .boq_parser import confirm_edited_quantities
-        confirm_edited_quantities(fields["data"]["boq"], previous["data"].get("boq", []))
-        fields["data"]["boq"] = match_price_catalog(fields["data"]["boq"])
-        fields["data"]["financial"] = compute_financials(fields["data"]["boq"])
+        boq = fields["data"]["boq"]
+        confirm_edited_quantities(boq, previous["data"].get("boq", []))
+        # البنود المسعّرة لا تُمس (سعر المهندس يبقى «معدّل يدوياً» بمصدره)؛ تُسعَّر البنود الفارغة
+        # فقط بسلسلة التسعير كاملة — كانت كل البنود تُعاد مطابقتها بالاسم فيُطمس مصدرها
+        fill_missing_prices(boq)
+        # تعلّم مستمر: كل سعر عدّله مهندس يدخل قاعدة الأسعار سعراً مكتسباً للمشاريع القادمة
+        # الأسعار التي تغيّرت في هذا الحفظ فقط — وإلا أعاد حفظ عرض قديم سعراً أقدم فوق الأحدث
+        def _key(l):
+            return (l.get("name"), l.get("unit"), float(l.get("unit_price") or 0), l.get("source"))
+        before = {_key(l) for l in previous["data"].get("boq") or []}
+        learn_from_lines([l for l in boq if _key(l) not in before], "تعديلات المهندسين",
+                         previous.get("ref_no", ""), only_manual=True)
+        fields["data"]["financial"] = compute_financials(boq)
     proposal = db.update_proposal(pid, fields)
     if not proposal:
         raise HTTPException(404, "العرض غير موجود")
+    # عرض قُدِّم أو رُسي: أسعاره اعتمدها الفريق — تُكتسب كلها (عدا ما جاء من القاعدة نفسها)
+    if fields.get("status") in ("submitted", "won") and previous.get("status") != fields["status"]:
+        reason = "عروض مرساة" if fields["status"] == "won" else "عروض مقدمة"
+        learn_from_lines(proposal["data"].get("boq") or [], reason, proposal.get("ref_no", ""))
     return proposal
+
+
+@app.post("/api/proposals/{pid}/fill-prices")
+def proposal_fill_prices(pid: int):
+    """يسعّر البنود التي بلا سعر في عرض واحد بسلسلة التسعير كاملة والمقدّر الأخير."""
+    from .price_engine import fill_missing_prices
+    proposal = db.get_proposal(pid)
+    if not proposal:
+        raise HTTPException(404, "العرض غير موجود")
+    data = proposal["data"]
+    n = fill_missing_prices(data.get("boq") or [])
+    data["financial"] = compute_financials(data.get("boq") or [])
+    from .boq_parser import pricing_quality
+    data["pricing_quality"] = pricing_quality(data.get("boq") or [], data.get("boq_mode"))
+    db.update_proposal(pid, {"data": data})
+    return {"ok": True, "filled": n, "proposal": db.get_proposal(pid)}
+
+
+# ------------------- مراجعة العروض قبل التسليم للعميل -------------------
+
+@app.get("/api/reviews")
+def reviews_list():
+    """العروض القابلة للمراجعة (عروض الشركة الفعلية لا المراجع) مع آخر مراجعة لكل منها."""
+    from .review_agent import fingerprint, review_summaries
+    summ = review_summaries()
+    out = []
+    for p in db.list_proposals_full():
+        d = p["data"]
+        if d.get("reference") or d.get("master"):
+            continue
+        fin = d.get("financial") or {}
+        review = summ.get(p["id"])
+        if review and review.pop("fingerprint", None) != fingerprint(d):
+            review["decision"] = ""                 # عُدّل العرض بعد القرار — لا يظهر معتمداً
+        out.append({"id": p["id"], "ref_no": p["ref_no"], "title": p["title"], "client": p["client"],
+                    "status": p["status"], "subtotal": fin.get("subtotal"), "lines": len(d.get("boq") or []),
+                    "updated_at": p.get("updated_at"), "review": review})
+    return out
+
+
+def _previous_requirements(pid: int) -> str:
+    """اشتراطات الكراسة من آخر مراجعة — إعادة المراجعة بلا ملف لا تُسقطها."""
+    from .review_agent import latest_review
+    r = latest_review(pid)
+    reqs = ((r or {}).get("technical") or {}).get("requirements") or []
+    return "\n".join(q["text"] for q in reqs)
+
+
+def _review_proposal(pid: int) -> dict:
+    proposal = db.get_proposal(pid)
+    if not proposal:
+        raise HTTPException(404, "العرض غير موجود")
+    return proposal
+
+
+@app.post("/api/reviews/{pid}")
+def review_run(pid: int, files: list[UploadFile] = File(default=[])):
+    """تشغيل المراجعة: الأسعار مقابل أسعار الشركة + اكتمال العرض الفني (وكراسة المشروع إن رُفعت)."""
+    from .review_agent import run_review, save_review
+    proposal = _review_proposal(pid)
+    for f in files:
+        text = extract_text(f.filename or "file", read_upload(f))
+        if not text or text.startswith(("[تنسيق غير مدعوم", "[تعذر استخراج")):
+            raise HTTPException(400, f"تعذرت قراءة كراسة المشروع «{f.filename}» — ارفع PDF أو Word أو Excel أو نصاً يحتوي نصاً مقروءاً")
+        f.file.seek(0)
+    req_text = _read_uploads_text(files) if files else _previous_requirements(pid)
+    review = run_review(proposal, req_text)
+    if files and not review["technical"]["requirements"]:
+        review["technical"]["issues"].append(
+            {"level": "warn", "text": "لم يُستخرج أي اشتراط من كراسة المشروع المرفوعة — راجع الكراسة يدوياً"})
+    review["review_id"] = save_review(pid, review)
+    review.update(decision="", note="")
+    return review
+
+
+@app.get("/api/reviews/{pid}")
+def review_get(pid: int):
+    from .review_agent import fingerprint, latest_review
+    proposal = _review_proposal(pid)
+    r = latest_review(pid)
+    if not r:
+        raise HTTPException(404, "لم يُراجَع هذا العرض بعد")
+    if r.get("fingerprint") != fingerprint(proposal["data"]):
+        r["decision"] = ""
+    return r
+
+
+def _rereview(pid: int, proposal: dict) -> dict:
+    from .boq_parser import pricing_quality
+    from .review_agent import run_review, save_review
+    data = proposal["data"]
+    data["financial"] = compute_financials(data.get("boq") or [])
+    data["pricing_quality"] = pricing_quality(data.get("boq") or [], data.get("boq_mode"))
+    db.update_proposal(pid, {"data": data})
+    fresh = db.get_proposal(pid)
+    review = run_review(fresh, _previous_requirements(pid))
+    review["review_id"] = save_review(pid, review)
+    review.update(decision="", note="")
+    return review
+
+
+@app.post("/api/reviews/{pid}/apply-prices")
+def review_apply_prices(pid: int, body: dict):
+    """يعتمد سعر الشركة المرجعي للبنود المختارة ثم يعيد المراجعة."""
+    from .review_agent import apply_benchmarks, fingerprint, latest_review
+    proposal = _review_proposal(pid)
+    idx = body.get("indexes") or []
+    if not isinstance(idx, list) or not all(type(i) is int for i in idx):
+        raise HTTPException(400, "indexes: قائمة أرقام صحيحة")
+    r = latest_review(pid)
+    if not r:
+        raise HTTPException(400, "شغّل المراجعة أولاً")
+    if r.get("fingerprint") != fingerprint(proposal["data"]):
+        raise HTTPException(409, "العرض تغيّر بعد هذه المراجعة — أعد تشغيل المراجعة أولاً")
+    n = apply_benchmarks(proposal, idx)
+    review = _rereview(pid, proposal)
+    review["applied"] = n
+    return review
+
+
+@app.post("/api/reviews/{pid}/add-sections")
+def review_add_sections(pid: int, body: dict):
+    """يضيف الأقسام الفنية الناقصة (من مكتبة الشركة أو قالب احترافي) ثم يعيد المراجعة."""
+    from .review_agent import add_missing_sections
+    proposal = _review_proposal(pid)
+    keys = body.get("keys") or []
+    if not isinstance(keys, list):
+        raise HTTPException(400, "keys: قائمة")
+    added = add_missing_sections(proposal, [str(k) for k in keys])
+    review = _rereview(pid, proposal)
+    review["added"] = added
+    return review
+
+
+@app.post("/api/reviews/{pid}/decision")
+def review_decision(pid: int, body: dict, request: Request):
+    """اعتماد العرض للتسليم أو إعادته للتعديل — يُسجَّل في سجل المراجعات."""
+    from .review_agent import decide, fingerprint, latest_review
+    proposal = _review_proposal(pid)
+    decision = body.get("decision")
+    if decision not in ("approved", "returned"):
+        raise HTTPException(400, "decision: approved أو returned")
+    r = latest_review(pid)
+    if not r:
+        raise HTTPException(400, "شغّل المراجعة أولاً")
+    if decision == "approved" and not r.get("ready") and not body.get("override"):
+        raise HTTPException(409, "العرض فيه ملاحظات مانعة — أصلحها أو اعتمده مع التجاوز وذكر السبب")
+    if decision == "approved" and r.get("fingerprint") != fingerprint(proposal["data"]):
+        raise HTTPException(409, "العرض تغيّر بعد هذه المراجعة — أعد تشغيل المراجعة أولاً")
+    note = str(body.get("note") or "").strip()
+    if decision == "approved" and not r.get("ready") and not note:
+        raise HTTPException(400, "اذكر سبب الاعتماد رغم الملاحظات المانعة")
+    decide(pid, decision, note, by=request.state.username)
+    return {"ok": True, **(latest_review(pid) or {})}
+
+
+@app.get("/api/prices/health")
+def prices_health():
+    from .price_engine import price_base_health
+    return price_base_health()
+
+
+@app.post("/api/prices/fill-drafts")
+def prices_fill_drafts():
+    """يمر على كل المسودات ويسعّر بنودها الناقصة — صيانة دورية لقاعدة الأسعار والعروض."""
+    from .boq_parser import pricing_quality
+    from .price_engine import fill_missing_prices
+    filled, touched = 0, 0
+    for p in db.list_proposals_full():
+        if p.get("status") != "draft" or p["data"].get("reference") or p["data"].get("master"):
+            continue
+        data = p["data"]
+        n = fill_missing_prices(data.get("boq") or [])
+        if n:
+            data["financial"] = compute_financials(data.get("boq") or [])
+            data["pricing_quality"] = pricing_quality(data.get("boq") or [], data.get("boq_mode"))
+            db.update_proposal(p["id"], {"data": data})
+            filled += n
+            touched += 1
+    return {"ok": True, "filled": filled, "proposals": touched}
 
 
 @app.delete("/api/proposals/{pid}")
