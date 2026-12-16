@@ -2410,6 +2410,100 @@ check("قائمة المراجعة لا تعرض العروض المرجعية �
       all("مكين" not in x["title"] or x["status"] != "won" for x in _lst.values()))
 c.delete(f"/api/proposals/{_rvp['id']}")
 
+# ---------- انحدارات ضمان الجودة: المراجعة قبل التسليم والتعلم ----------
+def _qa_new():
+    t_ = ("نطاق العمل: إنشاء مبنى إداري خلال 10 أشهر.\nم | وصف البند | الوحدة | الكمية\n"
+          "1 | الحفر في جميع أنواع التربة | م3 | 1200\n2 | توريد وتركيب مغسلة مع خلاط | عدد | 12\n"
+          "3 | وحدة تكييف سبليت جداري | عدد | 20\n4 | دهان داخلي | م2 | 2000\n")
+    return c.post("/api/proposals/generate", data={"title": "فحص انحدار المراجعة", "client": "جهة", "entity_type": "government"},
+                  files=[("files", ("boq.txt", t_.encode(), "text/plain"))]).json()["id"]
+def _qa_edit(pid, fn):
+    d_ = c.get(f"/api/proposals/{pid}").json()["data"]
+    fn(d_["boq"])
+    return c.put(f"/api/proposals/{pid}", json={"data": d_})
+def _qa_price(i, v):
+    def f(b):
+        b[i]["unit_price"] = v
+        b[i]["source"] = "معدّل يدوياً"
+    return f
+def _qa_qty(b):
+    b[2]["qty"] += 1
+def _qa_listed(pid):
+    return next(x for x in c.get("/api/reviews").json() if x["id"] == pid)["review"]
+
+_qa = _qa_new()
+_qa_edit(_qa, _qa_price(0, 40))
+_qr = c.post(f"/api/reviews/{_qa}").json()
+_ql = _qr["price"]["lines"][0]
+check("المراجعة تكشف سعراً خُفِّض من الواجهة (لا يُقارن بما تعلمته القاعدة من العرض نفسه)",
+      _ql.get("benchmark") == 80 and _ql.get("deviation") == -50 and any(f[0] == "error" for f in _ql["flags"]), str(_ql)[:250])
+_qp = c.post(f"/api/reviews/{_qa}/apply-prices", json={"indexes": [0]})
+check("اعتماد سعر الشركة يعيد السعر الأصلي بعد تعديل من الواجهة",
+      _qp.status_code == 200 and c.get(f"/api/proposals/{_qa}").json()["data"]["boq"][0]["unit_price"] == 80)
+
+c.post(f"/api/reviews/{_qa}")
+_qa_edit(_qa, lambda b: b.pop(0))
+_qb = c.get(f"/api/proposals/{_qa}").json()["data"]["boq"]
+_qx = c.post(f"/api/reviews/{_qa}/apply-prices", json={"indexes": [0]})
+check("اعتماد الأسعار بمراجعة قديمة (حُذف بند بعدها) يُرفض ولا يمس بنداً آخر",
+      _qx.status_code == 409 and c.get(f"/api/proposals/{_qa}").json()["data"]["boq"] == _qb)
+
+_qr = c.post(f"/api/reviews/{_qa}").json()
+check("تهيئة: العرض فيه ملاحظات مانعة أو غير جاهز", not _qr["ready"], str(_qr)[:200])
+for _body in ({"decision": "approved", "override": True}, {"decision": "approved", "override": True, "note": "   "}):
+    check(f"التجاوز بلا سبب يُرفض من الخادم ({'فراغات' if 'note' in _body else 'بلا حقل'})",
+          c.post(f"/api/reviews/{_qa}/decision", json=_body).status_code == 400)
+c.post(f"/api/reviews/{_qa}/decision", json={"decision": "returned", "note": "صحح الأسعار"})
+c.post(f"/api/reviews/{_qa}/decision", json={"decision": "approved", "override": True, "note": "موافقة المدير"})
+from app.database import get_db as _qa_db
+with _qa_db() as _qdb:
+    _qh = [(r_["decision"], r_["note"]) for r_ in _qdb.execute(
+        "SELECT decision, note FROM proposal_reviews WHERE proposal_id = ? AND decision != '' ORDER BY id", (_qa,))]
+check("سجل التدقيق يحفظ القرارين بالترتيب ولا يطمس الأول",
+      _qh == [("returned", "صحح الأسعار"), ("approved", "موافقة المدير")], str(_qh))
+check("القرار يسجل من اتخذه", c.get(f"/api/reviews/{_qa}").json().get("decided_by") == "azoom")
+check("معتمد للتسليم قبل أي تعديل لاحق", _qa_listed(_qa)["decision"] == "approved")
+_qa_edit(_qa, _qa_price(1, 1))
+check("تعديل السعر بعد الاعتماد يُسقط «معتمد للتسليم» من القائمة وصفحة المراجعة",
+      _qa_listed(_qa)["decision"] == "" and c.get(f"/api/reviews/{_qa}").json()["decision"] == "")
+check("لا اعتماد على مراجعة أقدم من آخر تعديل",
+      c.post(f"/api/reviews/{_qa}/decision", json={"decision": "approved", "override": True, "note": "x"}).status_code == 409)
+
+c.post(f"/api/reviews/{_qa}/add-sections", json={"keys": ["risk"]})
+_qs1 = c.get(f"/api/proposals/{_qa}").json()["data"]["technical_sections"]
+_qs2 = c.post(f"/api/reviews/{_qa}/add-sections", json={"keys": ["risk", "risk"]}).json()
+check("تكرار إضافة قسم لا يكرره",
+      _qs2["added"] == [] and c.get(f"/api/proposals/{_qa}").json()["data"]["technical_sections"] == _qs1)
+
+_qk = "على المتقدم إرفاق شهادة الأيزو 9001 سارية المفعول.\n"
+_qr = c.post(f"/api/reviews/{_qa}", files=[("files", ("b.txt", _qk.encode(), "text/plain"))]).json()
+check("تهيئة: اشتراط الكراسة استُخرج", len(_qr["technical"]["requirements"]) == 1)
+_qr = c.post(f"/api/reviews/{_qa}/add-sections", json={"keys": ["equipment"]}).json()
+check("اشتراطات الكراسة تبقى بعد إصلاح بضغطة", len(_qr["technical"]["requirements"]) == 1)
+_qr = c.post(f"/api/reviews/{_qa}").json()
+check("اشتراطات الكراسة تبقى بعد إعادة المراجعة بلا ملف", len(_qr["technical"]["requirements"]) == 1)
+for _fn, _fc in (("x.exe", b"MZ123"), ("bad.pdf", b"not a pdf"), ("bad.docx", b"nope"), ("empty.txt", b"")):
+    check(f"كراسة غير مقروءة تُرفض برسالة ({_fn})",
+          c.post(f"/api/reviews/{_qa}", files=[("files", (_fn, _fc, "application/octet-stream"))]).status_code == 400)
+_qr = c.post(f"/api/reviews/{_qa}", files=[("files", ("n.txt", "hello".encode(), "text/plain"))]).json()
+check("كراسة بلا اشتراطات قابلة للاستخراج تُظهر تنبيهاً",
+      any("لم يُستخرج أي اشتراط" in i["text"] for i in _qr["technical"]["issues"]))
+
+for _ep, _body in (("apply-prices", {"indexes": 5}), ("apply-prices", {"indexes": ["--1"]}),
+                   ("apply-prices", {"indexes": ["²"]}), ("add-sections", {"keys": 5})):
+    check(f"مدخل غير صالح = 400 لا 500 ({_ep} {_body})",
+          c.post(f"/api/reviews/{_qa}/{_ep}", json=_body).status_code == 400)
+
+_qA, _qB = _qa_new(), _qa_new()
+def _qa_learned():
+    return [i["unit_price"] for i in _lpi5() if i["code"].startswith("LRN-") and "مغسلة مع خلاط" in i["name"]]
+_qa_edit(_qA, _qa_price(1, 1000))
+_qa_edit(_qB, _qa_price(1, 2000))
+_qa_edit(_qA, _qa_qty)
+check("حفظ عرض أقدم بتعديل لا يخص السعر لا يطمس السعر المكتسب الأحدث", _qa_learned() == [2000], str(_qa_learned()))
+for _x in (_qa, _qA, _qB):
+    c.delete(f"/api/proposals/{_x}")
+
 # ---------- الخلاصة ----------
 passed = sum(1 for _, ok, _ in RESULTS if ok)
 failed = [(n, d) for n, ok, d in RESULTS if not ok]

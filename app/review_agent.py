@@ -16,6 +16,7 @@
 القرار: درجتان (السعر والفني) وحكم «جاهز للتسليم» أو «يحتاج تعديلات»، مع إصلاحات بضغطة:
 اعتماد سعر الشركة للبنود المنحرفة، وإضافة الأقسام الناقصة من مكتبة الشركة أو قالب احترافي.
 """
+import hashlib
 import json
 import math
 import re
@@ -39,6 +40,30 @@ CREATE TABLE IF NOT EXISTS proposal_reviews (
 """
 
 LOW_ERR, LOW_WARN, HIGH_WARN = -35.0, -20.0, 30.0       # حدود الانحراف عن سعر الشركة %
+
+
+def fingerprint(data: dict) -> str:
+    """بصمة ما رُوجع فعلاً (البنود وأسعارها + الأقسام الفنية) — أي تعديل عليه يُبطل المراجعة وقرارها."""
+    def num(v):
+        try:
+            return round(float(v or 0), 4)
+        except (TypeError, ValueError):
+            return str(v)
+    boq = [[l.get("name") or "", l.get("unit") or "", num(l.get("qty")), num(l.get("unit_price")),
+            bool(l.get("excluded"))] for l in data.get("boq") or []]
+    secs = [[s.get("title") or "", s.get("body") or ""] for s in data.get("technical_sections") or []]
+    return hashlib.sha256(json.dumps([boq, secs], ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _company_catalog(proposal: dict) -> list[dict]:
+    """قاعدة أسعار الشركة دون ما تعلمته من هذا العرض نفسه — وإلا قورن السعر المعدّل بنفسه
+    فلا يُكشف أي بند مسعّر بأقل من سعر الشركة."""
+    items = list_price_items()
+    ref = proposal.get("ref_no") or ""
+    if not ref:
+        return items
+    return [i for i in items if not (str(i.get("code") or "").startswith("LRN-")
+                                     and f" — {ref} — " in (i.get("notes") or ""))]
 
 
 def init_review_tables():
@@ -114,7 +139,7 @@ def review_prices(proposal: dict) -> dict:
     data = proposal.get("data") or {}
     boq = data.get("boq") or []
     fin = data.get("financial") or {}
-    catalog = list_price_items()
+    catalog = _company_catalog(proposal)
     pool = _past_pool(proposal.get("id"))
     lines, issues = [], []
     total = sum(float(l.get("qty") or 0) * float(l.get("unit_price") or 0) for l in boq if not l.get("excluded")) or 0.0
@@ -383,7 +408,7 @@ def run_review(proposal: dict, requirements_text: str = "") -> dict:
                 + sum(1 for c in tech["checks"] if not c["ok"] and c["critical"]))
     total = round(price["score"] * 0.5 + tech["score"] * 0.5)
     ready = blockers == 0 and price["score"] >= 75 and tech["score"] >= 75
-    return {"built_at": now_iso(), "score": total, "ready": ready, "blockers": blockers,
+    return {"built_at": now_iso(), "fingerprint": fingerprint(proposal.get("data") or {}), "score": total, "ready": ready, "blockers": blockers,
             "verdict": "جاهز للتسليم للعميل" if ready else "يحتاج تعديلات قبل التسليم",
             "price": price, "technical": tech, "requirements_uploaded": bool(requirements_text.strip())}
 
@@ -408,15 +433,21 @@ def latest_review(pid: int) -> dict | None:
     return d
 
 
-def decide(pid: int, decision: str, note: str = "") -> bool:
+def decide(pid: int, decision: str, note: str = "", by: str = "") -> bool:
     init_review_tables()
     with get_db() as db:
-        r = db.execute("SELECT id FROM proposal_reviews WHERE company_id = ? AND proposal_id = ? ORDER BY id DESC LIMIT 1",
+        r = db.execute("SELECT * FROM proposal_reviews WHERE company_id = ? AND proposal_id = ? ORDER BY id DESC LIMIT 1",
                        (cid(), int(pid))).fetchone()
         if not r:
             return False
-        db.execute("UPDATE proposal_reviews SET decision = ?, note = ?, decided_at = ? WHERE id = ?",
-                   (decision, note[:1000], now_iso(), r["id"]))
+        data = json.dumps({**json.loads(r["data"]), "decided_by": by}, ensure_ascii=False)
+        ts = now_iso()
+        if r["decision"]:       # سجل تدقيق: القرار السابق يبقى كما هو، والجديد صف جديد
+            db.execute("INSERT INTO proposal_reviews (company_id, proposal_id, data, decision, note, decided_at, created_at) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?)", (cid(), int(pid), data, decision, note[:1000], ts, ts))
+        else:
+            db.execute("UPDATE proposal_reviews SET data = ?, decision = ?, note = ?, decided_at = ? WHERE id = ?",
+                       (data, decision, note[:1000], ts, r["id"]))
     return True
 
 
@@ -430,6 +461,7 @@ def review_summaries() -> dict:
     for r in rows:
         d = json.loads(r["data"])
         out[r["proposal_id"]] = {"score": d.get("score"), "ready": d.get("ready"), "verdict": d.get("verdict"),
+                                 "fingerprint": d.get("fingerprint"),
                                  "decision": r["decision"], "at": r["created_at"]}
     return out
 
@@ -439,7 +471,7 @@ def apply_benchmarks(proposal: dict, indexes: list[int]) -> int:
     """يعتمد سعر الشركة المرجعي للبنود المختارة (المنحرفة)."""
     data = proposal["data"]
     boq = data.get("boq") or []
-    catalog, pool = list_price_items(), _past_pool(proposal.get("id"))
+    catalog, pool = _company_catalog(proposal), _past_pool(proposal.get("id"))
     n = 0
     for i in indexes:
         if not (0 <= i < len(boq)):
@@ -464,6 +496,8 @@ def add_missing_sections(proposal: dict, keys: list[str]) -> list[str]:
             continue
         title, body = _TEMPLATES[key]
         kws = next((k for kk, _, k, _ in _SECTIONS if kk == key), ())
+        if _has_section(data, kws):         # موجود أصلاً (ضغطة مكررة) — لا يُضاف مرتين
+            continue
         lib = next((e for e in library if any(k in (e.get("title") or "") for k in kws) and len(e.get("body") or "") > 120), None)
         sections.append({"title": lib["title"] if lib else title, "body": lib["body"] if lib else body,
                          "source": "bank" if lib else "template"})
